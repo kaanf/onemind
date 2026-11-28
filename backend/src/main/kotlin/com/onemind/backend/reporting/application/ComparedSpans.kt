@@ -2,6 +2,7 @@ package com.onemind.backend.reporting.application
 
 import com.onemind.backend.common.time.BusinessDayCalendar
 import com.onemind.backend.pos.api.PosReadModel
+import com.onemind.backend.reporting.domain.DaySpan
 import com.onemind.backend.reporting.domain.HourTotals
 import com.onemind.backend.reporting.domain.RollupCalculator
 import com.onemind.backend.reporting.domain.SalesPeriod
@@ -29,13 +30,24 @@ class ComparedSpans(
     fun venues(
         venueIds: Collection<UUID>,
         ranges: SalesRanges,
-    ): List<UUID> = coveredVenues(venueIds, ranges.comparedFrom)
+    ): List<UUID> = coveredVenues(venueIds, ranges.comparedFrom, ranges.comparedTo)
 
     /** Conservative coverage seam: a partial period is unavailable, never presented as a full total. */
     fun coveredVenues(
         venueIds: Collection<UUID>,
         from: LocalDate,
-    ): List<UUID> = venueIds.filter { venueId -> rollups.firstDay(venueId)?.let { !it.isAfter(from) } == true }
+        to: LocalDate = from,
+    ): List<UUID> =
+        venueIds.filter { venueId ->
+            val startsInCoverage = rollups.firstDay(venueId)?.let { !it.isAfter(from) } == true
+            // Quarantined whole bills have no usable day. Without any readable bill facts in this span,
+            // an empty rollup could mean unreadable sales rather than a confirmed zero. Recovery writes
+            // the facts and triggers another rollup; no extra persisted state or guessed date is needed.
+            startsInCoverage && (
+                pos.dataGaps(venueId, from..to).quarantinedBills == 0 ||
+                    rollups.hours(venueId, DaySpan(from, to).days).isNotEmpty()
+            )
+        }
 
     /** The compared span's hours of [venueId]; [dataAsOf] is its last bills sync. */
     fun hours(

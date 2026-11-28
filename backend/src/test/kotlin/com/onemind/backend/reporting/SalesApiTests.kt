@@ -80,17 +80,22 @@ class SalesApiTests {
     private val shared by lazy { syncedOwner() }
 
     @Test
-    fun `unreadable bills remain visible when no rollup coverage exists`() {
+    fun `an unreadable-only day is unavailable and keeps its warning with or without coverage`() {
         val (owner, venue) = syncedOwner()
-        jdbc.update("delete from reporting.rollup_state where venue_id = ?", venue)
+        jdbc.update("delete from reporting.hourly_sales where venue_id = ? and business_day = '2026-11-19'", venue)
+        jdbc.update("delete from reporting.discount_daily where venue_id = ? and business_day = '2026-11-19'", venue)
         jdbc.update(
             "insert into pos.bill_quarantine (venue_id, external_id, reason, first_seen_at, last_attempt_at) " +
                 "values (?, 'unreadable-only', 'SUB_MINOR_AMOUNT', timestamptz '2026-11-20T20:40:00Z', timestamptz '2026-11-20T20:40:00Z')",
             venue,
         )
-        val response = get(owner, "period=DAY", venue)
+        val response = get(owner, "period=DAY&date=2026-11-19", venue)
         assertEquals("NO_DATA_YET", response["status"].asString())
         assertEquals(1, response["dataGaps"]["quarantinedBillCount"].asInt())
+        jdbc.update("delete from reporting.rollup_state where venue_id = ?", venue)
+        val withoutCoverage = get(owner, "period=DAY&date=2026-11-19", venue)
+        assertEquals("NO_DATA_YET", withoutCoverage["status"].asString())
+        assertEquals(1, withoutCoverage["dataGaps"]["quarantinedBillCount"].asInt())
     }
 
     @Test
@@ -117,10 +122,19 @@ class SalesApiTests {
                 ),
             )
         jdbc.update("delete from reporting.rollup_state where venue_id = ? and business_day < '2026-11-18'", other)
+        jdbc.update("update pos.bill set items_unreadable = true where venue_id = ? and business_day = '2026-11-18'", other)
+        jdbc.update(
+            "insert into pos.bill_quarantine (venue_id, external_id, reason, first_seen_at, last_attempt_at) " +
+                "values (?, 'LT20261120999', 'SUB_MINOR_AMOUNT', timestamptz '2026-11-20T20:40:00Z', timestamptz '2026-11-20T20:40:00Z')",
+            other,
+        )
         val response = get(owner, "period=WEEK", venue, other)
         val alone = get(owner, "period=WEEK", venue)
         assertEquals("READY", response["status"].asString())
         assertEquals(alone["revenue"], response["revenue"])
+        assertEquals(1, response["dataGaps"]["quarantinedBillCount"].asInt())
+        assertEquals(alone["dataGaps"]["linelessBillCount"], response["dataGaps"]["linelessBillCount"])
+        assertEquals(alone["dataGaps"]["outdatedBillCount"], response["dataGaps"]["outdatedBillCount"])
         assertEquals(listOf(other.toString()), response["pendingVenueIds"].toList().map { it.asString() })
         assertEquals("NO_DATA_YET", response["venues"].first { it["venueId"].asString() == other.toString() }["status"].asString())
     }

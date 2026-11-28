@@ -17,6 +17,9 @@ get:
     for a `date` after the current business day; `400 SALES_HOUR_NOT_TODAY` for `HOUR` with another date;
     `404 VENUE_NOT_FOUND` for a venue that isn't the caller's; `422 CURRENCIES_DIFFER`;
     `422 BUSINESS_DAYS_DIFFER` (as on Today).
+    A covered empty span with unreadable whole bills and no readable rollup facts remains unavailable:
+    those missing bills cannot establish a genuine zero. Quarantine warnings include all synced
+    requested venues; lineless/outdated warnings describe only venues included in the totals.
   parameters:
     - $ref: ../../components/parameters/VenueIds.yaml
     - $ref: ../../components/parameters/SalesPeriod.yaml

@@ -72,7 +72,12 @@ request and appear in `pendingVenueIds`; when none is covered, figures are null,
 A successful initial import window publishes its business day even when empty, so reporting records
 coverage before the first sale. Legacy imports without these empty-day markers remain conservative
 until re-imported. An empty day inside established coverage has genuine zeros. Venue-wide unreadable
-bill warnings are collected from all requested synced venues even when their period is excluded. The comparison applies the same
+bill warnings are collected from all requested synced venues even when their period is excluded.
+If a venue has whole bills in quarantine and no readable rollup facts in the requested span, an
+empty marker cannot prove zero sales: its figures stay unavailable until recovery or readable facts
+establish a known subtotal. Quarantines have no usable business day, so this is conservative across
+periods. Lineless/outdated warnings apply only to the covered venues whose figures are included;
+quarantine warnings remain venue-wide. The comparison applies the same
 start-date rule independently to its earlier span and uses the same covered venue set on both
 sides. `ComparedSpans.coveredVenues` is the named seam if a later design adds partial-coverage notes.
 

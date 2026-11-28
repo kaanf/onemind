@@ -79,7 +79,7 @@ class GetLosses(
         if (period == SalesPeriod.HOUR) throw LossesHourUnsupportedException()
         val ranges = SalesRanges.of(period, anchor, today)
         val days = ranges.elapsedDays(today)
-        val covered = comparedSpans.coveredVenues(scope.ready.map { it.venueId }, ranges.current.from).toSet()
+        val covered = comparedSpans.coveredVenues(scope.ready.map { it.venueId }, ranges.current.from, days.last()).toSet()
         val periodScope = scope.copy(venues = scope.venues.filter { it.venueId in covered })
 
         val inputs =
@@ -119,7 +119,8 @@ class GetLosses(
                 )
             }
 
-        val posGaps = scope.ready.map { pos.dataGaps(it.venueId, days.first()..days.last()) }
+        val posGaps = scope.ready.associate { it.venueId to pos.dataGaps(it.venueId, days.first()..days.last()) }
+        val includedGaps = posGaps.filterKeys { it in covered }.values
         return LossesView(
             currency = scope.currency,
             businessDay = today,
@@ -131,9 +132,9 @@ class GetLosses(
             comparison = comparison,
             gaps =
                 TodayGapsView(
-                    quarantinedBills = posGaps.sumOf { it.quarantinedBills },
-                    billsWithoutLines = posGaps.sumOf { it.billsWithoutLines },
-                    outdatedBills = posGaps.sumOf { it.outdatedBills },
+                    quarantinedBills = posGaps.values.sumOf { it.quarantinedBills },
+                    billsWithoutLines = includedGaps.sumOf { it.billsWithoutLines },
+                    outdatedBills = includedGaps.sumOf { it.outdatedBills },
                     paymentMismatchBills = inputs.flatMap { it.hours }.sumOf { it.paymentMismatchBills },
                 ),
         )

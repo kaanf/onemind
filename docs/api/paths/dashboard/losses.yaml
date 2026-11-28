@@ -14,6 +14,9 @@ get:
     Period coverage follows Sales: a venue whose first recorded rollup day is after the period start
     is excluded, including partial coverage; it is listed in `pendingVenueIds`. Without covered
     venues the response is `NO_DATA_YET` with null figures; covered empty periods retain real zeros.
+    A covered empty span with unreadable whole bills and no readable rollup facts remains unavailable:
+    those missing bills cannot establish a genuine zero. Quarantine warnings include all synced
+    requested venues; lineless/outdated warnings describe only venues included in the totals.
   parameters:
     - $ref: ../../components/parameters/VenueIds.yaml
     - $ref: ../../components/parameters/LossesPeriod.yaml

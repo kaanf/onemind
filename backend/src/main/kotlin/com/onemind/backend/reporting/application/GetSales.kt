@@ -99,7 +99,7 @@ class GetSales(
         val ranges = SalesRanges.of(period, anchor, today)
         val hour = if (period == SalesPeriod.HOUR) BusinessDayCalendar.localHour(now, scope.zone) else null
         val days = ranges.elapsedDays(today)
-        val covered = comparedSpans.coveredVenues(scope.ready.map { it.venueId }, ranges.current.from).toSet()
+        val covered = comparedSpans.coveredVenues(scope.ready.map { it.venueId }, ranges.current.from, days.last()).toSet()
         val periodScope = scope.copy(venues = scope.venues.filter { it.venueId in covered })
 
         val current = periodScope.ready.associate { it.venueId to currentHours(it.venueId, days, hour) }
@@ -115,7 +115,7 @@ class GetSales(
             hour = hour,
             figures = figures,
             comparison = comparison(periodScope, ranges, current, now, today),
-            gaps = gaps(scope, days, figures),
+            gaps = gaps(scope, covered, days, figures),
         )
     }
 
@@ -154,14 +154,16 @@ class GetSales(
     /** Gaps of the venues with data over the period's elapsed days; quarantined bills have no stored day, so all count. */
     private fun gaps(
         scope: DashboardScope,
+        covered: Set<UUID>,
         days: List<LocalDate>,
         figures: SalesFigures?,
     ): TodayGapsView {
-        val pos = scope.ready.map { pos.dataGaps(it.venueId, days.first()..days.last()) }
+        val pos = scope.ready.associate { it.venueId to pos.dataGaps(it.venueId, days.first()..days.last()) }
+        val included = pos.filterKeys { it in covered }.values
         return TodayGapsView(
-            quarantinedBills = pos.sumOf { it.quarantinedBills },
-            billsWithoutLines = pos.sumOf { it.billsWithoutLines },
-            outdatedBills = pos.sumOf { it.outdatedBills },
+            quarantinedBills = pos.values.sumOf { it.quarantinedBills },
+            billsWithoutLines = included.sumOf { it.billsWithoutLines },
+            outdatedBills = included.sumOf { it.outdatedBills },
             paymentMismatchBills = figures?.paymentMismatchBills ?: 0,
         )
     }
