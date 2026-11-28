@@ -165,6 +165,9 @@ private fun LossesContentColumn(content: LossesContent.Ready?) {
     }
     if (losses != null && !losses.hasData) {
         DetailMessage(stringResource(Res.string.sales_detail_no_data_yet), isError = false)
+        if (losses.hasDataGaps) {
+            Text(text = stringResource(Res.string.sales_detail_data_gaps), style = type.caption, color = colors.warningText)
+        }
         return
     }
     Hero(losses)
