@@ -55,6 +55,10 @@ Treat accent as a single token so it can be switched.
   figures. Bundled as static TTFs (OFL, licenses in `mobile/core/designsystem/licenses/`).
 - Tabular numerals everywhere numbers align (`font-feature-settings: 'tnum'`), plus `cv11`.
 - Bundle the fonts in the app (Compose resources); do not load from the network.
+- Material typography slots are mapped to the same bundled Inter / Inter Tight styles; inherited
+  text and Material controls must not fall back to the platform font. Staff summary tiles use
+  `Overline` (11/600 labels, Inter Tight 22/600 figures), with `fitValue` for currency-bearing
+  totals in narrow columns; fitting changes size, never the font family or the formatted value.
 
 | Style          | Size / weight             | Use |
 |----------------|---------------------------|-----|
@@ -97,6 +101,12 @@ Treat accent as a single token so it can be switched.
   (`shareBarHeight`, `shareBarGap`, `radius.shareBar`). Legend swatches **10×10** radius 3 (02c) and
   **8×8** radius 2 (02) (`swatch`, `swatchSmall`, `radius.swatch`, `radius.swatchSmall`).
 - Venue pill status dot **8**, `positive` (`statusDot`).
+- Stock landing action tiles: minimum height **76** (`stockActionHeight`), panel radius **14**,
+  icons **22** (`stockActionIconSize`), icon-to-label gap **6**. Location icon boxes are **36**
+  (`locationIconSize`), radius **10**. Receiving locations have an `accentSoft` badge beside the
+  name; below-par metadata uses `negativeText`. Stock value uses 15/600 dark text within the
+  13 px secondary summary. Plain section headings keep their natural text height; headings with
+  an action reserve its 44 dp touch area. The dev-only demo label remains visible.
 - Card padding **18** top/bottom, 20 sides on *By payment* (02) and the 02a chart card (`cardPaddingTight`).
   Gaps: hero column **6** (`heroGap`), chart header **4** (`listGap`), name over meta **2** (`hairlineGap`);
   list rows **56** (`listRowHeight`).

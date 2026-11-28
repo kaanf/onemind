@@ -254,7 +254,7 @@ private fun ScreenTitle(
     title: String,
     dateLine: String?,
 ) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.hairlineGap)) {
         if (LocalLoading.current) OneMindSkeletonText(OneMindTheme.typography.bodySmall, width = SKELETON_DATE)
         dateLine?.let { Text(text = it, style = OneMindTheme.typography.bodySmall, color = OneMindTheme.colors.textSecondary) }
         Text(
@@ -314,7 +314,7 @@ private fun RevenueCard(today: TodayUi) {
     val empty = stringResource(Res.string.today_value_empty)
     OneMindCard {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.tileGap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.heroGap)) {
                 Text(text = stringResource(Res.string.today_paid_so_far).uppercase(), style = type.overline, color = colors.textSecondary)
                 OneMindLoadingSlot(
                     value = today.paidSoFar ?: empty.takeUnless { loading },
@@ -371,7 +371,10 @@ private fun CardFigure(
     val colors = OneMindTheme.colors
     val type = OneMindTheme.typography
     val unavailable = stringResource(Res.string.today_unavailable_description, label)
-    Column(modifier = if (value == null) modifier.clearAndSetSemantics { contentDescription = unavailable } else modifier) {
+    Column(
+        modifier = if (value == null) modifier.clearAndSetSemantics { contentDescription = unavailable } else modifier,
+        verticalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.hairlineGap),
+    ) {
         Text(text = label, style = type.caption, color = colors.textSecondary)
         if (LocalLoading.current) {
             OneMindSkeletonText(type.headline, width = SKELETON_VALUE)
@@ -455,6 +458,7 @@ private fun FigureTile(
 ) {
     val shape = RoundedCornerShape(OneMindTheme.radius.panel)
     Column(
+        verticalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.listGap),
         modifier =
             modifier
                 .fillMaxHeight()

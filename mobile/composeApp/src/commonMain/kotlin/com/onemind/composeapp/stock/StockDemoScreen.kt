@@ -34,7 +34,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import com.onemind.composeapp.generated.resources.Res
 import com.onemind.composeapp.generated.resources.stock_action_count
@@ -117,14 +120,28 @@ private fun Header(overview: StockOverview) {
             )
             DeltaBadge(text = stringResource(Res.string.stock_demo_badge), tone = BadgeTone.Neutral)
         }
+        val amount = formatMoney(overview.onHand)
+        val summary =
+            pluralStringResource(
+                Res.plurals.stock_on_hand,
+                overview.locations.size,
+                amount,
+                overview.locations.size,
+            )
         Text(
             text =
-                pluralStringResource(
-                    Res.plurals.stock_on_hand,
-                    overview.locations.size,
-                    formatMoney(overview.onHand),
-                    overview.locations.size,
-                ),
+                buildAnnotatedString {
+                    val amountStart = summary.indexOf(amount)
+                    if (amountStart < 0) {
+                        append(summary)
+                    } else {
+                        append(summary.substring(0, amountStart))
+                        withStyle(SpanStyle(color = colors.textPrimary, fontSize = type.body.fontSize, fontWeight = FontWeight.SemiBold)) {
+                            append(amount)
+                        }
+                        append(summary.substring(amountStart + amount.length))
+                    }
+                },
             style = type.bodySmall,
             color = colors.textSecondary,
         )
@@ -148,10 +165,14 @@ private fun ActionTile(
     modifier: Modifier,
 ) {
     val spacing = OneMindTheme.spacing
-    OneMindCard(modifier = modifier, contentPadding = PaddingValues(vertical = spacing.cardPaddingCompact)) {
+    OneMindCard(
+        modifier = modifier.heightIn(min = spacing.stockActionHeight),
+        contentPadding = PaddingValues(vertical = spacing.cardPaddingCompact),
+        cornerRadius = OneMindTheme.radius.panel,
+    ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.tileGap),
+            verticalArrangement = Arrangement.spacedBy(spacing.heroGap),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(
@@ -159,7 +180,7 @@ private fun ActionTile(
                 contentDescription = null,
                 tint = OneMindTheme.colors.accent,
                 modifier =
-                    Modifier.size(spacing.iconBoxSize - spacing.tileGap),
+                    Modifier.size(spacing.stockActionIconSize),
             )
             Text(
                 text = stringResource(label),
@@ -178,7 +199,16 @@ private fun SectionTitle(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = OneMindTheme.spacing.minTouchTarget),
+        modifier =
+            Modifier.fillMaxWidth().then(
+                if (trailing !=
+                    null
+                ) {
+                    Modifier.heightIn(min = OneMindTheme.spacing.minTouchTarget)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Text(
             text = text,
@@ -319,7 +349,6 @@ private fun Locations(locations: List<StockLocation>) {
                         } else {
                             null
                         },
-                        if (location.isReceiving) stringResource(Res.string.stock_location_receiving) else null,
                     )
                 ListRow(
                     title = location.name,
@@ -330,8 +359,8 @@ private fun Locations(locations: List<StockLocation>) {
                             modifier =
                                 Modifier
                                     .size(
-                                        spacing.iconBoxSize,
-                                    ).background(colors.surfaceMuted, RoundedCornerShape(OneMindTheme.radius.tag)),
+                                        spacing.locationIconSize,
+                                    ).background(colors.surfaceMuted, RoundedCornerShape(OneMindTheme.radius.chip)),
                         ) {
                             Icon(
                                 imageVector = OneMindIcons.Stock,
@@ -343,12 +372,29 @@ private fun Locations(locations: List<StockLocation>) {
                     },
                     trailingValue = formatMoney(location.value),
                     trailingValueColor = colors.textSecondary,
+                    trailingValueStyle = OneMindTheme.typography.bodySmall,
+                    trailingValueWeight = FontWeight.Normal,
+                    metaColor = if (location.belowParCount > 0) colors.negativeText else colors.textSecondary,
+                    titleBadge = if (location.isReceiving) ({ ReceivingBadge() }) else null,
                     showDivider = index < locations.lastIndex,
                     minHeight = spacing.rowHeightTall,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun ReceivingBadge() {
+    Text(
+        text = stringResource(Res.string.stock_location_receiving),
+        style = OneMindTheme.typography.caption.copy(fontWeight = FontWeight.Medium),
+        color = OneMindTheme.colors.accent,
+        modifier =
+            Modifier
+                .background(OneMindTheme.colors.accentSoft, RoundedCornerShape(OneMindTheme.radius.tag))
+                .padding(horizontal = OneMindTheme.spacing.heroGap, vertical = OneMindTheme.spacing.hairlineGap),
+    )
 }
 
 @Preview

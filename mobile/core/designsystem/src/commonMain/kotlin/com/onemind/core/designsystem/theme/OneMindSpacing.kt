@@ -62,4 +62,8 @@ data class OneMindSpacing(
     val listGap: Dp = 4.dp,
     /** Name over meta in list rows. */
     val hairlineGap: Dp = 2.dp,
+    /** Stock landing: action tiles and location icons. */
+    val stockActionHeight: Dp = 76.dp,
+    val stockActionIconSize: Dp = 22.dp,
+    val locationIconSize: Dp = 36.dp,
 )

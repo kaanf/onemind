@@ -2,6 +2,7 @@ package com.onemind.core.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,6 +34,8 @@ fun StatTile(
     modifier: Modifier = Modifier,
     style: StatTileStyle = StatTileStyle.Compact,
     valueColor: Color = OneMindTheme.colors.textPrimary,
+    /** Preserve the display face while fitting currency-bearing totals into narrow columns. */
+    fitValue: Boolean = false,
 ) {
     val colors = OneMindTheme.colors
     val type = OneMindTheme.typography
@@ -48,7 +51,21 @@ fun StatTile(
     ) {
         Text(text = labelText, style = labelStyle, color = colors.textSecondary, maxLines = 1)
         OneMindLoadingSlot(value = value, skeleton = { OneMindSkeletonText(valueStyle, width = VALUE_SKELETON) }) {
-            Text(text = it, style = valueStyle, color = valueColor, maxLines = 1)
+            Text(
+                text = it,
+                style = valueStyle,
+                color = valueColor,
+                maxLines = 1,
+                autoSize =
+                    if (fitValue) {
+                        TextAutoSize.StepBased(
+                            minFontSize = type.caption.fontSize,
+                            maxFontSize = valueStyle.fontSize,
+                        )
+                    } else {
+                        null
+                    },
+            )
         }
     }
 }

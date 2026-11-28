@@ -1,6 +1,7 @@
 package com.onemind.core.designsystem.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,10 +29,31 @@ fun OneMindTheme(content: @Composable () -> Unit) {
     ) {
         MaterialTheme(
             colorScheme = colors.toMaterialColorScheme(),
+            typography = typography.toMaterialTypography(),
             content = content,
         )
     }
 }
+
+/** Material controls and inherited Text styles use the same bundled fonts as custom components. */
+internal fun OneMindTypography.toMaterialTypography() =
+    Typography(
+        displayLarge = displayLarge,
+        displayMedium = display,
+        displaySmall = displaySmall,
+        headlineLarge = title,
+        headlineMedium = figure,
+        headlineSmall = headline,
+        titleLarge = headline,
+        titleMedium = body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+        titleSmall = labelLarge,
+        bodyLarge = bodyLarge,
+        bodyMedium = body,
+        bodySmall = bodySmall,
+        labelLarge = button,
+        labelMedium = label,
+        labelSmall = caption,
+    )
 
 object OneMindTheme {
     val colors: OneMindColors
