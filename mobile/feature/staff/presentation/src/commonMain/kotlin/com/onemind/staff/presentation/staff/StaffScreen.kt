@@ -167,6 +167,9 @@ private fun ReadyContent(content: StaffContent.Ready) {
     content.refreshError?.let { Text(text = it.asString(), style = type.bodySmall, color = colors.negativeText) }
     if (!staff.hasData) {
         Text(text = stringResource(Res.string.staff_waiting_first_sync), style = type.body, color = colors.textSecondary)
+        if (staff.hasDataGaps) {
+            Text(text = stringResource(Res.string.staff_data_gaps), style = type.bodySmall, color = colors.warningText)
+        }
         return
     }
     if (staff.pendingVenueCount > 0) {

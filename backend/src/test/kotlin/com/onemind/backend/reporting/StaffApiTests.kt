@@ -74,6 +74,22 @@ class StaffApiTests {
     private val shared by lazy { syncedOwner() }
 
     @Test
+    fun `empty markers with unreadable bills do not turn missing staff figures into zero`() {
+        val (owner, venue) = syncedOwner()
+        jdbc.update("delete from reporting.hourly_sales where venue_id = ? and business_day = '2026-11-19'", venue)
+        jdbc.update("delete from reporting.staff_daily_sales where venue_id = ? and business_day = '2026-11-19'", venue)
+        jdbc.update(
+            "insert into pos.bill_quarantine (venue_id, external_id, reason, first_seen_at, last_attempt_at) " +
+                "values (?, 'LT20261119999', 'SUB_MINOR_AMOUNT', timestamptz '2026-11-20T20:40:00Z', timestamptz '2026-11-20T20:40:00Z')",
+            venue,
+        )
+        val response = get(owner, "date=2026-11-19", venue)
+        assertEquals("NO_DATA_YET", response["status"].asString())
+        assertTrue(response["totals"].isNull)
+        assertEquals(1, response["dataGaps"]["quarantinedBillCount"].asInt())
+    }
+
+    @Test
     fun `a day's staff figures equal an independent SQL calculation`() {
         val (owner, venue) = shared
 

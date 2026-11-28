@@ -38,6 +38,7 @@ class GetStaff(
     private val rollups: RollupRepository,
     private val pos: PosReadModel,
     private val clock: Clock,
+    private val comparedSpans: ComparedSpans,
 ) {
     fun get(
         userId: UUID,
@@ -51,9 +52,10 @@ class GetStaff(
 
         // A day before a venue's data starts is no data for it (rule 2), not a day without bills; so is a day
         // still stored by an older calculation (its staff sales may include refunds) until it is rebuilt.
+        val readable = comparedSpans.coveredVenues(scope.ready.map { it.venueId }, day).toSet()
         val covered =
             scope.ready.filter { venue ->
-                rollups.firstDay(venue.venueId)?.let { !it.isAfter(day) } == true &&
+                venue.venueId in readable &&
                     rollups.outdatedDays(venue.venueId, listOf(day), RollupVersion.CURRENT).isEmpty()
             }
         val inputs =
@@ -63,7 +65,8 @@ class GetStaff(
                 VenueStaff(venue.venueId, rows, names.associate { it.staffId to it.name })
             }
         val figures = if (inputs.isEmpty()) null else StaffCalculator.compute(inputs)
-        val posGaps = covered.map { pos.dataGaps(it.venueId, day..day) }
+        val posGaps = scope.ready.associate { it.venueId to pos.dataGaps(it.venueId, day..day) }
+        val includedGaps = posGaps.filterKeys { id -> covered.any { it.venueId == id } }.values
         return StaffView(
             currency = scope.currency,
             businessDay = day,
@@ -74,10 +77,10 @@ class GetStaff(
             figures = figures,
             gaps =
                 TodayGapsView(
-                    quarantinedBills = posGaps.sumOf { it.quarantinedBills },
+                    quarantinedBills = posGaps.values.sumOf { it.quarantinedBills },
                     // Staff figures are bill figures: a bill stored without lines still counts here.
                     billsWithoutLines = 0,
-                    outdatedBills = posGaps.sumOf { it.outdatedBills },
+                    outdatedBills = includedGaps.sumOf { it.outdatedBills },
                     paymentMismatchBills = covered.sumOf { rollups.hours(it.venueId, listOf(day)).sumOf { h -> h.paymentMismatchBills } },
                 ),
         )

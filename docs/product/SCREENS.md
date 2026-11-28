@@ -285,6 +285,10 @@ First release: only *This week*; the *Now* tab is not shown (`MVP_SCOPE.md`).
   bills"*; totals *SALES*, *TIPS*, *GUESTS*; one list of the day's staff (initials, name, *"N guests ·
   N bills"*, sales, tips) instead of *On shift now* / *Earlier today*. Data: `GET /dashboard/staff`.
 
+- Empty-day import markers establish coverage for Staff too. If a day has no readable bill facts
+  while whole bills remain quarantined, team totals stay unavailable rather than showing zero.
+  The missing-bill warning remains visible in that empty state.
+
 ## 03a · Waiter detail — `AltStaffDetail`
 
 - Back to Staff. Role label (*Waiter*), avatar, name, *"On shift · signed in 16:00 · 5 h 40 m"*.
