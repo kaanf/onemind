@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -80,6 +81,7 @@ class SalesViewModelTest {
     }
 
     private class FakeRepository : SalesRepository {
+        val dates = mutableListOf<LocalDate?>()
         val calls = mutableListOf<Pair<List<String>, SalesPeriod>>()
         val results = ArrayDeque<Result<SalesSummary, DataError>>()
         var fallback: Result<SalesSummary, DataError> = Result.Success(SalesFixtures.week)
@@ -90,8 +92,10 @@ class SalesViewModelTest {
         override suspend fun getSales(
             venueIds: List<String>,
             period: SalesPeriod,
+            date: LocalDate?,
         ): Result<SalesSummary, DataError> {
             calls += venueIds to period
+            dates += date
             delay(answerDelay)
             return results.removeFirstOrNull() ?: fallback
         }
@@ -99,6 +103,7 @@ class SalesViewModelTest {
         override suspend fun cachedSales(
             venueIds: List<String>,
             period: SalesPeriod,
+            date: LocalDate?,
         ) = cachedByPeriod[period] ?: cached
     }
 
@@ -118,6 +123,83 @@ class SalesViewModelTest {
             if (item.content is SalesContent.Ready) return item
         }
     }
+
+    @Test
+    fun anEarlierDatesRequestNeverShowsTheCurrentPeriodsFiguresWhileLoading() =
+        runTest(dispatcher) {
+            val repository = FakeRepository()
+            val viewModel = viewModel(repository)
+            viewModel.state.test {
+                awaitReady()
+                repository.answerDelay = 2.seconds
+                viewModel.onAction(SalesAction.SelectDate(LocalDate(2026, 10, 29)))
+                runCurrent()
+                val loading = expectMostRecentItem()
+                assertEquals(LocalDate(2026, 10, 29), loading.dateSelection.date)
+                assertEquals(SalesContent.Loading, loading.content)
+                advanceTimeBy(2.seconds)
+                runCurrent()
+                assertIs<SalesContent.Ready>(expectMostRecentItem().content)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun selectingAnEarlierDateAndReturningToHourUseDifferentRequests() =
+        runTest(dispatcher) {
+            val repository = FakeRepository()
+            val viewModel = viewModel(repository)
+            val earlier = LocalDate(2026, 10, 29)
+            viewModel.state.test {
+                awaitReady()
+                viewModel.onAction(SalesAction.OpenDatePicker)
+                runCurrent()
+                assertTrue(expectMostRecentItem().dateSelection.pickerOpen)
+                viewModel.onAction(SalesAction.SelectDate(earlier))
+                runCurrent()
+                val selected = expectMostRecentItem()
+                assertEquals(earlier, selected.dateSelection.date)
+                assertEquals(false, selected.dateSelection.pickerOpen)
+                assertEquals(listOf(null, earlier), repository.dates)
+                viewModel.onAction(SalesAction.SelectPeriod(SalesPeriod.HOUR))
+                runCurrent()
+                assertEquals(null, expectMostRecentItem().dateSelection.date)
+                assertEquals(SalesPeriod.HOUR, repository.calls.last().second)
+                assertEquals(null, repository.dates.last())
+                viewModel.onAction(SalesAction.SelectDate(earlier))
+                runCurrent()
+                assertEquals(SalesPeriod.DAY, expectMostRecentItem().period)
+                assertEquals(SalesPeriod.DAY, repository.calls.last().second)
+                assertEquals(earlier, repository.dates.last())
+                viewModel.onAction(SalesAction.SelectDate(null))
+                runCurrent()
+                assertEquals(null, expectMostRecentItem().dateSelection.date)
+                assertEquals(null, repository.dates.last())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun theServerBusinessDayLimitsDatesAndCancelDoesNotReload() =
+        runTest(dispatcher) {
+            val repository = FakeRepository()
+            val viewModel = viewModel(repository)
+            viewModel.state.test {
+                val latest = awaitReady().dateSelection.latestDay!!
+                viewModel.onAction(SalesAction.SelectDate(LocalDate(latest.year + 1, latest.month, latest.day)))
+                runCurrent()
+                assertEquals(null, viewModel.state.value.dateSelection.date)
+                assertEquals(1, repository.calls.size)
+                viewModel.onAction(SalesAction.OpenDatePicker)
+                runCurrent()
+                expectMostRecentItem()
+                viewModel.onAction(SalesAction.DismissDatePicker)
+                runCurrent()
+                assertEquals(false, expectMostRecentItem().dateSelection.pickerOpen)
+                assertEquals(1, repository.calls.size)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 
     @Test
     fun loadsTheWeekOfTheSelectedVenueByDefault() =

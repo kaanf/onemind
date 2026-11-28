@@ -75,6 +75,22 @@ class ProductsRepositoryImplTest {
     private fun czk(minor: Long) = Money(minor, Currency.CZK)
 
     @Test
+    fun historicalDatesAreSentAndDoNotReuseAnotherDaysEtag() =
+        runTest {
+            val seen = mutableListOf<Pair<String?, String?>>()
+            val fixture =
+                Fixture(backgroundScope) { request ->
+                    seen += request.url.parameters["date"] to request.headers[HttpHeaders.IfNoneMatch]
+                    json(READY_JSON, etag = "version")
+                }
+            val day = LocalDate(2026, 10, 29)
+            fixture.repository.getProducts(listOf(VENUE_A))
+            fixture.repository.getProducts(listOf(VENUE_A), day)
+            fixture.repository.getProducts(listOf(VENUE_A), day)
+            assertEquals(listOf(null to null, day.toString() to null, day.toString() to "version"), seen)
+        }
+
+    @Test
     fun mapsEveryFieldOfAReadyAnswer() =
         runTest {
             val fixture = Fixture(backgroundScope) { json(READY_JSON, etag = "\"v1\"") }

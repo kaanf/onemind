@@ -217,9 +217,20 @@ First release: only *This week*; the *Now* tab is not shown (`MVP_SCOPE.md`).
   the period's loss amount, e.g. `−22 410 Kč`).
 
 - **Built (phase 5, mobile):** range pill on the right of the title shows the period (*21:00 to 22:00*,
-  *Today*, *2 to 8 Nov*, *November*) without a date picker yet (*Choose dates* comes later); no *More*
-  button and no *Hourly patterns* row until 02b exists. Deltas: *vs last Tue, same hour*, *vs last
+  *Today*, *2 to 8 Nov*, *November*) and opens a calendar to choose a business day within the period;
+  no *More* button and no *Hourly patterns* row until 02b exists. Deltas: *vs last Tue, same hour*, *vs last
   Tuesday*, *vs last week*, *vs October*. Polls every 60 s while visible; *Updated 21:38* as on Today.
+
+- Calendar selection uses the existing API `date` parameter: Day/Week/Month contains the selected
+  day, never an arbitrary from/to range. Future dates are disabled using the API's current business
+  day, not the device date. Choosing a date from Hour switches to Day; choosing Hour clears the
+  historical date and returns to the current hour. *Current period* clears the date; Cancel leaves
+  the selection unchanged. After a failed historical request, *Current period* remains available.
+- Date changes load with skeletons and use separate ETag/read-cache keys. Products by hour opens
+  the selected day (even when Sales shows its week/month); Discounts & losses inherits the date
+  and period (Hour maps to Day). Opening losses directly from Today keeps its existing current-week
+  default. The calendar uses Material's date picker with app colors and typography until a dedicated
+  calendar canvas design is supplied.
 
 ## 02a · Products by hour — `AltProducts`
 

@@ -106,6 +106,30 @@ class SalesRepositoryImplTest {
     private val czk = Currency.CZK
 
     @Test
+    fun historicalDatesHaveSeparateEtagsAndDiskCacheEntries() =
+        runTest {
+            val earlier = LocalDate(2026, 10, 29)
+            val absent = LocalDate(2026, 10, 28)
+            val fixture =
+                Fixture(backgroundScope) { request ->
+                    if (request.headers[HttpHeaders.IfNoneMatch] != null) {
+                        respond("", HttpStatusCode.NotModified)
+                    } else {
+                        json(READY_JSON, etag = if (request.url.parameters["date"] == null) "current" else "historical")
+                    }
+                }
+            fixture.repository.getSales(listOf(VENUE_A), SalesPeriod.WEEK)
+            fixture.repository.getSales(listOf(VENUE_A), SalesPeriod.WEEK, earlier)
+            fixture.repository.getSales(listOf(VENUE_A), SalesPeriod.WEEK, earlier)
+            assertEquals(listOf(null, earlier.toString(), earlier.toString()), fixture.requests.map { it.url.parameters["date"] })
+            assertEquals(listOf(null, null, "historical"), fixture.requests.map { it.headers[HttpHeaders.IfNoneMatch] })
+            assertEquals(2, fixture.cache.entries.size)
+            assertNotNull(fixture.repository.cachedSales(listOf(VENUE_A), SalesPeriod.WEEK))
+            assertNotNull(fixture.repository.cachedSales(listOf(VENUE_A), SalesPeriod.WEEK, earlier))
+            assertNull(fixture.repository.cachedSales(listOf(VENUE_A), SalesPeriod.WEEK, absent))
+        }
+
+    @Test
     fun mapsEveryFieldOfAReadyAnswerAndSendsThePeriod() =
         runTest {
             val fixture = Fixture(backgroundScope) { json(READY_JSON, etag = "\"v1\"") }

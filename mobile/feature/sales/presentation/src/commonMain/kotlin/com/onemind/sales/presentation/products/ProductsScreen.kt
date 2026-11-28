@@ -65,14 +65,17 @@ import com.onemind.sales.presentation.generated.resources.sales_products_row_met
 import com.onemind.sales.presentation.generated.resources.sales_products_sold
 import com.onemind.sales.presentation.generated.resources.sales_products_subtitle
 import com.onemind.sales.presentation.generated.resources.sales_products_title
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun ProductsRoot(
     onBack: () -> Unit,
-    viewModel: ProductsViewModel = koinViewModel(),
+    initialDate: LocalDate? = null,
+    viewModel: ProductsViewModel = koinViewModel(parameters = { parametersOf(initialDate) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ProductsScreen(state = state, onAction = viewModel::onAction, onBack = onBack)

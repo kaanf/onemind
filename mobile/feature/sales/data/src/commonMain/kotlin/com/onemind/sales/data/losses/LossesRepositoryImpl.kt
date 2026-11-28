@@ -11,6 +11,7 @@ import com.onemind.sales.domain.losses.LossesRepository
 import com.onemind.sales.domain.losses.LossesSummary
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
 import com.onemind.core.api.model.LossesSummary as LossesSummaryDto
 
 /** `GET /dashboard/losses` with ETag revalidation (ADR 0005). No read cache yet (ADR 0006 covers Today first). */
@@ -22,9 +23,16 @@ class LossesRepositoryImpl(
     override suspend fun getLosses(
         venueIds: List<String>,
         period: LossesPeriod,
+        date: LocalDate?,
     ): Result<LossesSummary, DataError> {
         if (venueIds.isEmpty()) return Result.Failure(NoVenueError)
-        return get.get(listOf("venueIds" to venueSet(venueIds), "period" to period.name))
+        return get.get(
+            buildList {
+                add("venueIds" to venueSet(venueIds))
+                add("period" to period.name)
+                date?.let { add("date" to it.toString()) }
+            },
+        )
     }
 
     /** The body as a summary: unreadable JSON is `SERIALIZATION`; the mapper decides the rest. */

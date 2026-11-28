@@ -79,14 +79,18 @@ import com.onemind.sales.presentation.generated.resources.sales_losses_unavailab
 import com.onemind.sales.presentation.generated.resources.sales_losses_unavailable_lead
 import com.onemind.sales.presentation.generated.resources.sales_losses_unavailable_stock_corrections
 import com.onemind.sales.presentation.generated.resources.sales_losses_unavailable_unpaid_closed
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun LossesRoot(
     onBack: () -> Unit,
-    viewModel: LossesViewModel = koinViewModel(),
+    initialDate: LocalDate? = null,
+    initialPeriod: LossesPeriod = LossesPeriod.WEEK,
+    viewModel: LossesViewModel = koinViewModel(parameters = { parametersOf(initialDate, initialPeriod) }),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LossesScreen(state = state, onAction = viewModel::onAction, onBack = onBack)

@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -41,14 +42,17 @@ class LossesViewModelTest {
     fun resetMain() = Dispatchers.resetMain()
 
     private class FakeRepository : LossesRepository {
+        val dates = mutableListOf<LocalDate?>()
         val calls = mutableListOf<Pair<List<String>, LossesPeriod>>()
         val results = ArrayDeque<Result<LossesSummary, DataError>>()
 
         override suspend fun getLosses(
             venueIds: List<String>,
             period: LossesPeriod,
+            date: LocalDate?,
         ): Result<LossesSummary, DataError> {
             calls += venueIds to period
+            dates += date
             return results.removeFirstOrNull() ?: Result.Success(LossesFixtures.ready.copy(period = period))
         }
     }
@@ -65,6 +69,29 @@ class LossesViewModelTest {
             if (item.content != LossesContent.Loading && !item.isRefreshing) return item
         }
     }
+
+    @Test
+    fun theSalesNavigationDateIsUsedOnTheFirstRequestAndRefresh() =
+        runTest(dispatcher) {
+            val repository = FakeRepository()
+            val day = LocalDate(2026, 10, 29)
+            val viewModel =
+                LossesViewModel(
+                    repository,
+                    FakeVenueScope(VenueScope.Venue(VENUE_A)),
+                    FakeVenues(bothVenues),
+                    initialDate = day,
+                    initialPeriod = LossesPeriod.MONTH,
+                )
+            viewModel.state.test {
+                awaitSettled()
+                viewModel.onAction(LossesAction.Refresh)
+                awaitSettled()
+                assertEquals(listOf<LocalDate?>(day, day), repository.dates)
+                assertTrue(repository.calls.all { it.second == LossesPeriod.MONTH })
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 
     @Test
     fun loadsTheWeekOfTheSelectedVenue() =

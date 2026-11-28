@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="sales_date_choose">Choose a day in this period</string>
+    <string name="sales_date_current">Current period</string>
+    <string name="sales_date_apply">Apply</string>
+    <string name="sales_date_cancel">Cancel</string>
     <string name="sales_title">Sales</string>
     <!-- 02 Sales -->
     <string name="sales_loading">Loading sales</string>

@@ -19,6 +19,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
 import com.onemind.core.api.model.SalesSummary as SalesSummaryDto
 
 /**
@@ -39,6 +40,7 @@ class SalesRepositoryImpl(
     private data class Query(
         val venueIds: String,
         val period: SalesPeriod,
+        val date: LocalDate?,
     )
 
     private class Last(
@@ -53,11 +55,12 @@ class SalesRepositoryImpl(
     override suspend fun getSales(
         venueIds: List<String>,
         period: SalesPeriod,
+        date: LocalDate?,
     ): Result<SalesSummary, DataError> {
         // The server answers 400 VALIDATION_FAILED without a venue; say so without the round trip.
         if (venueIds.isEmpty()) return Result.Failure(DataError.Api(HttpStatusCode.BadRequest.value, VALIDATION_FAILED))
         // Sorted, so the same set is the same request, the same ETag key and the same cache key in any order.
-        val query = Query(venueIds.distinct().sorted().joinToString(","), period)
+        val query = Query(venueIds.distinct().sorted().joinToString(","), period, date)
         val known = mutex.withLock { last?.takeIf { it.query == query } } ?: fromCache(query)
         // Taken before the request: if a sign-out clears the cache meanwhile, this answer isn't written back.
         val generation = cache.generation
@@ -76,9 +79,10 @@ class SalesRepositoryImpl(
     override suspend fun cachedSales(
         venueIds: List<String>,
         period: SalesPeriod,
+        date: LocalDate?,
     ): CachedSales? {
         if (venueIds.isEmpty()) return null
-        val entry = cache.read(cacheKey(Query(venueIds.distinct().sorted().joinToString(","), period))) ?: return null
+        val entry = cache.read(cacheKey(Query(venueIds.distinct().sorted().joinToString(","), period, date))) ?: return null
         return decode(entry.body)?.let { CachedSales(it, entry.savedAt) }
     }
 
@@ -106,6 +110,7 @@ class SalesRepositoryImpl(
                     .get("dashboard/sales") {
                         parameter("venueIds", query.venueIds)
                         parameter("period", query.period.name)
+                        query.date?.let { parameter("date", it.toString()) }
                         etag?.let { header(HttpHeaders.IfNoneMatch, it) }
                     }.also { responseEtag = it.headers[HttpHeaders.ETag] }
             }
@@ -173,7 +178,14 @@ class SalesRepositoryImpl(
     private fun decode(body: String): SalesSummary? = (parse(body) as? Result.Success)?.data
 
     private fun cacheKey(query: Query) =
-        screenCacheKey("dashboard/sales", mapOf("venueIds" to query.venueIds, "period" to query.period.name))
+        screenCacheKey(
+            "dashboard/sales",
+            buildMap {
+                put("venueIds", query.venueIds)
+                put("period", query.period.name)
+                query.date?.let { put("date", it.toString()) }
+            },
+        )
 
     private companion object {
         const val VALIDATION_FAILED = "VALIDATION_FAILED"

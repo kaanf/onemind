@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 /**
  * 02a Products by hour: loads the current business day's products for the selected scope, again on a
@@ -39,6 +40,7 @@ class ProductsViewModel(
     private val repository: ProductsRepository,
     venueScope: VenueScopeRepository,
     private val venueRepository: VenueRepository,
+    private val initialDate: LocalDate? = null,
 ) : ViewModel() {
     private val reloads = MutableStateFlow(0)
     private val refreshing = MutableStateFlow(false)
@@ -101,7 +103,7 @@ class ProductsViewModel(
             val previous = shown?.takeIf { it.first == venueIds }?.second
             if (previous == null) emit(ProductsContent.Loading)
             val content =
-                when (val result = repository.getProducts(venueIds)) {
+                when (val result = repository.getProducts(venueIds, initialDate)) {
                     is Result.Success -> {
                         val ui = result.data.toUi(venueNames())
                         shown = venueIds to ui
