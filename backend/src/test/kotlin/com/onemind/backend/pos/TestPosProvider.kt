@@ -54,6 +54,7 @@ class TestPosProvider(
 
     /** Bill details of nights on or after this date fail, as if the POS went away mid-import. */
     var failDetailsFrom: LocalDate? = null
+    val emptyBusinessDays = mutableSetOf<LocalDate>()
 
     private fun call(
         what: String,
@@ -89,7 +90,12 @@ class TestPosProvider(
         call("bills", place.merchantId)
         placeCalls += "bills:${place.placeId}"
         val page = mock.bills(place.demo(), query)
-        return page.copy(bills = page.bills.map { bill -> headerOverrides[bill.billId]?.invoke(bill) ?: bill })
+        return page.copy(
+            bills =
+                page.bills
+                    .filterNot { LocalDate.parse(it.billId.substring(2, 10), DateTimeFormatter.BASIC_ISO_DATE) in emptyBusinessDays }
+                    .map { bill -> headerOverrides[bill.billId]?.invoke(bill) ?: bill },
+        )
     }
 
     override fun billDetail(
@@ -133,6 +139,7 @@ class TestPosProvider(
         disabledPlace = null
         hiddenPlace = null
         failDetailsFrom = null
+        emptyBusinessDays.clear()
         placeCalls.clear()
         subMinorPriceProduct = null
         badVatRateProduct = null

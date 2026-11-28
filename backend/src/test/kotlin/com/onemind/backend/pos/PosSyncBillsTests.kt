@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 
 /**
  * The bills sync (STORYOUS.md, sync strategy) against the demo POS: a 7-day initial import over the
- * autumn DST night, resumable; then `modifiedSince` with deleted bills; `BillsSynced` only for writes.
+ * autumn DST night, resumable; then `modifiedSince` with deleted bills; completed windows include empty days.
  */
 @Import(TestcontainersConfiguration::class, PosSyncBillsTests.Config::class)
 @SpringBootTest(
@@ -85,6 +85,28 @@ class PosSyncBillsTests {
         assertEquals(emptyList(), pos.callsInTransaction)
         pos.reset()
         clock.now = start
+    }
+
+    @Test
+    fun `an empty opening day is covered before the first sale`() {
+        val first = today().minusDays(DAYS.toLong())
+        pos.emptyBusinessDays += first
+        val connection = connection()
+        importAll(connection)
+        val venue = venue(connection, "demo-letna")
+        assertEquals(0, count("select count(*) from pos.bill where venue_id = ? and business_day = ?", venue, first))
+        assertTrue(count("select count(*) from pos.bill where venue_id = ? and business_day = ?", venue, first.plusDays(1)) > 0)
+        assertTrue(events.stream(BillsSynced::class.java).filter { it.venueId == venue }.anyMatch { first in it.businessDays })
+        val deadline = System.nanoTime() + 120_000_000_000
+        while (count("select count(*) from reporting.rollup_state where venue_id = ? and business_day = ?", venue, first) == 0) {
+            check(System.nanoTime() < deadline) { "empty import day was not rolled up" }
+            Thread.sleep(100)
+        }
+        assertEquals(
+            first,
+            jdbc.queryForObject<LocalDate>("select min(business_day) from reporting.rollup_state where venue_id = ?", venue),
+        )
+        assertEquals(0, count("select count(*) from reporting.hourly_sales where venue_id = ? and business_day = ?", venue, first))
     }
 
     @Test

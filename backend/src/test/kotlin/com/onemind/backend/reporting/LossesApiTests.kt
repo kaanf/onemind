@@ -79,6 +79,20 @@ class LossesApiTests {
     private val shared by lazy { syncedOwner() }
 
     @Test
+    fun `unreadable bills remain visible when no rollup coverage exists`() {
+        val (owner, venue) = syncedOwner()
+        jdbc.update("delete from reporting.rollup_state where venue_id = ?", venue)
+        jdbc.update(
+            "insert into pos.bill_quarantine (venue_id, external_id, reason, first_seen_at, last_attempt_at) " +
+                "values (?, 'unreadable-only', 'SUB_MINOR_AMOUNT', timestamptz '2026-11-20T20:40:00Z', timestamptz '2026-11-20T20:40:00Z')",
+            venue,
+        )
+        val response = get(owner, "period=DAY", venue)
+        assertEquals("NO_DATA_YET", response["status"].asString())
+        assertEquals(1, response["dataGaps"]["quarantinedBillCount"].asInt())
+    }
+
+    @Test
     fun `a covered empty day retains real zero figures`() {
         val (owner, venue) = syncedOwner()
         jdbc.update("delete from reporting.hourly_sales where venue_id = ? and business_day = '2026-11-19'", venue)

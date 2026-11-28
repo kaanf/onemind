@@ -119,7 +119,7 @@ class GetLosses(
                 )
             }
 
-        val posGaps = periodScope.ready.map { pos.dataGaps(it.venueId, days.first()..days.last()) }
+        val posGaps = scope.ready.map { pos.dataGaps(it.venueId, days.first()..days.last()) }
         return LossesView(
             currency = scope.currency,
             businessDay = today,

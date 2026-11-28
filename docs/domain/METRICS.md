@@ -69,7 +69,10 @@ recomputed day with no activity) is on or before the requested period's first da
 starts before coverage is unavailable for that venue, including partially covered weeks/months;
 we do not present the partial sum as a complete period. Excluded venues have `NO_DATA_YET` for this
 request and appear in `pendingVenueIds`; when none is covered, figures are null, never zero.
-An empty day inside established coverage has genuine zeros. The comparison applies the same
+A successful initial import window publishes its business day even when empty, so reporting records
+coverage before the first sale. Legacy imports without these empty-day markers remain conservative
+until re-imported. An empty day inside established coverage has genuine zeros. Venue-wide unreadable
+bill warnings are collected from all requested synced venues even when their period is excluded. The comparison applies the same
 start-date rule independently to its earlier span and uses the same covered venue set on both
 sides. `ComparedSpans.coveredVenues` is the named seam if a later design adds partial-coverage notes.
 

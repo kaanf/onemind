@@ -22,6 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 /**
@@ -118,7 +119,7 @@ class SyncBills(
             val next =
                 if (day == today) BillSyncCursor.Since(start.startedAt) else BillSyncCursor.Initial(day.plusDays(1), start.startedAt)
             pages(target, PosBillQuery(from = range.start, till = range.end, includeDeleted = true)) { page, last ->
-                write(target, changed(target, page), cursorAfter = next.takeIf { last })
+                write(target, changed(target, page), cursorAfter = next.takeIf { last }, importedDay = day.takeIf { last })
             }
             day = day.plusDays(1)
             imported++
@@ -179,6 +180,7 @@ class SyncBills(
         target: Target,
         candidates: List<Candidate>,
         cursorAfter: BillSyncCursor?,
+        importedDay: LocalDate? = null,
     ) {
         val zone = target.settings.zone
         val cutOff = target.settings.businessDayStart
@@ -213,9 +215,10 @@ class SyncBills(
             bills.releaseQuarantine(target.venueId, readable.filterNot { it.itemsUnreadable }.map { it.externalId })
             unreadable.forEach { (billId, reason) -> bills.quarantine(target.venueId, billId, reason.name, now) }
             cursorAfter?.let { cursors.moveCursor(target.venueId, BILLS, it.format(), now) }
-            if (written.isNotEmpty()) {
-                // A bill whose business day changed touches the old day too.
-                val days = written.flatMap { listOfNotNull(it.businessDay, previous[it.externalId]?.businessDay) }
+            // Completed initial windows establish coverage even when the venue made no sales.
+            // Publish with the cursor transaction, only after the last page has been read.
+            val days = written.flatMap { listOfNotNull(it.businessDay, previous[it.externalId]?.businessDay) } + listOfNotNull(importedDay)
+            if (days.isNotEmpty()) {
                 events.publishEvent(BillsSynced(target.venueId, days.distinct().sorted()))
             }
         }

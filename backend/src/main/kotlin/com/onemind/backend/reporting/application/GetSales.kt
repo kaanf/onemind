@@ -115,7 +115,7 @@ class GetSales(
             hour = hour,
             figures = figures,
             comparison = comparison(periodScope, ranges, current, now, today),
-            gaps = gaps(periodScope, days, figures),
+            gaps = gaps(scope, days, figures),
         )
     }
 
