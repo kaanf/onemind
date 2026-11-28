@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,9 @@ fun ListRow(
     /** Side padding inside the row (its card has none), so the ripple covers the full width. */
     horizontalPadding: Dp = OneMindTheme.spacing.cardPaddingCompact,
     onClick: (() -> Unit)? = null,
+    titleBadge: (@Composable () -> Unit)? = null,
+    metaColor: Color = OneMindTheme.colors.textSecondary,
+    trailingValueStyle: TextStyle = OneMindTheme.typography.body,
 ) {
     val colors = OneMindTheme.colors
     val type = OneMindTheme.typography
@@ -62,19 +66,26 @@ fun ListRow(
         ) {
             leading?.invoke()
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = type.body.copy(fontWeight = if (meta != null) FontWeight.SemiBold else FontWeight.Medium),
-                    color = colors.textPrimary,
-                )
-                if (meta != null) Text(text = meta, style = type.caption, color = colors.textSecondary)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.heroGap),
+                ) {
+                    Text(
+                        text = title,
+                        style = type.body.copy(fontWeight = if (meta != null) FontWeight.SemiBold else FontWeight.Medium),
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    titleBadge?.invoke()
+                }
+                if (meta != null) Text(text = meta, style = type.caption, color = metaColor)
             }
             trailingContent?.invoke()
             if (trailingValue != null) {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = trailingValue,
-                        style = type.body.copy(fontWeight = trailingValueWeight),
+                        style = trailingValueStyle.copy(fontWeight = trailingValueWeight),
                         color = trailingValueColor,
                         maxLines = 1,
                     )

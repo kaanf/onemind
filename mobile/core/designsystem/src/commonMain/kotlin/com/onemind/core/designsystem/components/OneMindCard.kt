@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.onemind.core.designsystem.theme.OneMindTheme
 
@@ -18,9 +19,10 @@ import com.onemind.core.designsystem.theme.OneMindTheme
 fun OneMindCard(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(OneMindTheme.spacing.cardPadding),
+    cornerRadius: Dp = OneMindTheme.radius.card,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(OneMindTheme.radius.card)
+    val shape = RoundedCornerShape(cornerRadius)
     Column(
         modifier =
             modifier
