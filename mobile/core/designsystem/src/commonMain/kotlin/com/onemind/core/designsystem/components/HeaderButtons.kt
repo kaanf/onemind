@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.onemind.core.designsystem.icons.OneMindIcons
@@ -51,7 +52,7 @@ fun VenueButton(
                 .background(colors.surface, CircleShape)
                 .border(spacing.borderWidth, colors.borderStrong, CircleShape)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .clearAndSetSemantics {
+                .semantics(mergeDescendants = true) {
                     this.contentDescription = contentDescription
                     if (onClick != null) role = Role.Button
                 }.padding(horizontal = spacing.pillPadding),

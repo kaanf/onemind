@@ -113,12 +113,19 @@ fun TodayScreen(
     onOpenLosses: () -> Unit = {},
 ) {
     val title = stringResource(Res.string.today_title)
+    if (state.venueSwitcherOpen) {
+        VenueSwitcherSheet(
+            options = state.header.venueOptions,
+            onSelect = { onAction(TodayAction.SelectVenue(it)) },
+            onDismiss = { onAction(TodayAction.DismissVenueSwitcher) },
+        )
+    }
     when (val content = state.content) {
         TodayContent.Loading -> {
             // The loaded layout with skeleton value slots, so nothing moves when the figures arrive.
             val description = stringResource(Res.string.today_loading)
             Refreshable(state, onAction) {
-                HeaderRow(state.header)
+                HeaderRow(state.header, onAction)
                 Column(
                     verticalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.sectionGap),
                     modifier = Modifier.semantics { contentDescription = description },
@@ -136,7 +143,7 @@ fun TodayScreen(
 
         is TodayContent.Failed -> {
             Refreshable(state, onAction) {
-                HeaderRow(state.header)
+                HeaderRow(state.header, onAction)
                 ScreenTitle(title = title, dateLine = null)
                 Text(text = content.message.asString(), style = OneMindTheme.typography.body, color = OneMindTheme.colors.negativeText)
                 OutlineButton(text = stringResource(Res.string.today_retry), onClick = { onAction(TodayAction.Refresh) })
@@ -145,7 +152,7 @@ fun TodayScreen(
 
         is TodayContent.Ready -> {
             Refreshable(state, onAction) {
-                HeaderRow(state.header)
+                HeaderRow(state.header, onAction)
                 TodayContentColumn(
                     title = title,
                     today = content.today,
@@ -225,9 +232,12 @@ private fun TodayContentColumn(
     }
 }
 
-/** Venue button (inert until the switcher, P7) and account initials; each is drawn only when known. */
+/** Venue switcher and account initials; the account screen is still awaiting design (P7). */
 @Composable
-private fun HeaderRow(header: TodayHeader) {
+private fun HeaderRow(
+    header: TodayHeader,
+    onAction: (TodayAction) -> Unit,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         // Until the venue list loads, a pill-sized skeleton keeps the header from shifting.
         if (header.scopeName == null) {
@@ -242,7 +252,11 @@ private fun HeaderRow(header: TodayHeader) {
                     is ScopeName.Venue -> scope.name
                     ScopeName.AllVenues -> stringResource(Res.string.today_all_venues)
                 }
-            VenueButton(name = name, contentDescription = stringResource(Res.string.today_venue_description, name), showChevron = true)
+            VenueButton(
+                name = name,
+                contentDescription = stringResource(Res.string.today_venue_description, name),
+                onClick = if (header.venueOptions.isNotEmpty()) ({ onAction(TodayAction.OpenVenueSwitcher) }) else null,
+            )
         }
         Spacer(Modifier.weight(1f))
         AccountButton(initials = header.initials, contentDescription = stringResource(Res.string.today_account_description))

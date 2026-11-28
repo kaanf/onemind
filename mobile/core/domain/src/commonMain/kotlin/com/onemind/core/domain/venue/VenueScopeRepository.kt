@@ -4,7 +4,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Holds the selected [VenueScope]. `null` until a venue is chosen (after sign-in and the venue list
- * load). The venue switcher sheet that changes it is not designed yet (P7 in `docs/OPEN_QUESTIONS.md`).
+ * load). Today's interim venue switcher changes it for every dashboard. Selection lasts for the app
+ * session; persistent selection and the final sheet design remain follow-ups (P7).
  */
 interface VenueScopeRepository {
     val selected: StateFlow<VenueScope?>
