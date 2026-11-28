@@ -98,8 +98,13 @@ class DashboardController(
             status = if (figures != null) DataStatus.READY else DataStatus.NO_DATA_YET,
             currency = code,
             range = SalesRange(SalesRange.Period.valueOf(ranges.period.name), ranges.current.from, ranges.current.to, ranges.finished),
-            venues = venues.map { it.toDto(businessDay, timeZone) },
-            pendingVenueIds = venues.filterNot { it.ready }.map { it.venueId },
+            venues =
+                venues.map { venue ->
+                    venue.toDto(businessDay, timeZone).copy(
+                        status = if (venue.venueId in coveredVenueIds) DataStatus.READY else DataStatus.NO_DATA_YET,
+                    )
+                },
+            pendingVenueIds = venues.filterNot { it.venueId in coveredVenueIds }.map { it.venueId },
             discountsByType = figures?.discountsByType?.map { DiscountTypeLoss(it.type, money(it.amountMinor), it.records) }.orEmpty(),
             unavailableComponents =
                 listOf(
@@ -222,8 +227,13 @@ class DashboardController(
                     finished = ranges.finished,
                     hour = hour,
                 ),
-            venues = venues.map { it.toDto(businessDay, timeZone) },
-            pendingVenueIds = venues.filterNot { it.ready }.map { it.venueId },
+            venues =
+                venues.map { venue ->
+                    venue.toDto(businessDay, timeZone).copy(
+                        status = if (venue.venueId in coveredVenueIds) DataStatus.READY else DataStatus.NO_DATA_YET,
+                    )
+                },
+            pendingVenueIds = venues.filterNot { it.venueId in coveredVenueIds }.map { it.venueId },
             unavailable = listOf(UnavailableFigure.TIPS_CARD_SHARE),
             dataGaps = gaps.toDto(),
             revenue = figures?.let { money(it.revenueMinor) },

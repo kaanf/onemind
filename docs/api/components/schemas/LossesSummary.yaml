@@ -25,6 +25,7 @@ properties:
       $ref: ./TodayVenue.yaml
   pendingVenueIds:
     type: array
+    description: Requested venues without coverage from the period start (including no sync yet); not in the figures.
     items:
       type: string
       format: uuid

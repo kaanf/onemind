@@ -29,10 +29,10 @@
     <string name="sales_vs_previous_month">%1$s vs %2$s</string>
     <string name="sales_vs_last_weekday">%1$s vs last %2$s</string>
     <string name="sales_vs_same_hour">%1$s vs last %2$s, same hour</string>
-    <string name="sales_waiting_first_sync">Waiting for the first sync with your POS. Figures appear after it.</string>
+    <string name="sales_waiting_first_sync">No data available for this period. Try a more recent period.</string>
     <plurals name="sales_venues_syncing">
-        <item quantity="one">%1$d venue still syncing</item>
-        <item quantity="other">%1$d venues still syncing</item>
+        <item quantity="one">%1$d venue has no data for this period</item>
+        <item quantity="other">%1$d venues have no data for this period</item>
     </plurals>
     <string name="sales_guests">Guests</string>
     <string name="sales_average_bill">Avg bill</string>
@@ -114,10 +114,10 @@
     <string name="sales_detail_no_venue">Add a venue to see its figures.</string>
     <string name="sales_detail_error_venues_differ">These venues can\'t be shown together. Choose one venue.</string>
     <string name="sales_detail_error_venue_not_found">This venue isn\'t available any more.</string>
-    <string name="sales_detail_no_data_yet">Waiting for the first sync from the POS. Figures appear after it.</string>
+    <string name="sales_detail_no_data_yet">No data available for this period. Try a more recent period.</string>
     <plurals name="sales_detail_venues_syncing">
-        <item quantity="one">%1$d venue is still syncing and isn\'t included.</item>
-        <item quantity="other">%1$d venues are still syncing and aren\'t included.</item>
+        <item quantity="one">%1$d venue has no data for this period and isn\'t included.</item>
+        <item quantity="other">%1$d venues have no data for this period and aren\'t included.</item>
     </plurals>
     <string name="sales_detail_data_gaps">Some bills couldn\'t be read or are being updated, so these figures may be incomplete.</string>
     <string name="sales_detail_date">%1$d %2$s</string>

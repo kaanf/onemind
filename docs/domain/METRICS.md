@@ -63,6 +63,16 @@ is 0 or missing.
 = the calendar month, `HOUR` = the current clock hour of today). *Choose dates* picks a period
 containing an earlier day (never after today); arbitrary from/to ranges come later.
 
+**Period coverage (conservative first-release seam).** Sales and Discounts & losses include a venue
+only when it has synced and its first recorded rollup day (`reporting.rollup_state`, including a
+recomputed day with no activity) is on or before the requested period's first day. A period that
+starts before coverage is unavailable for that venue, including partially covered weeks/months;
+we do not present the partial sum as a complete period. Excluded venues have `NO_DATA_YET` for this
+request and appear in `pendingVenueIds`; when none is covered, figures are null, never zero.
+An empty day inside established coverage has genuine zeros. The comparison applies the same
+start-date rule independently to its earlier span and uses the same covered venue set on both
+sides. `ComparedSpans.coveredVenues` is the named seam if a later design adds partial-coverage notes.
+
 **Same elapsed span (M3 default, (?)).** A period that contains today is compared with the same part of
 the previous period: as many whole business days from its start, then the next day **up to the same
 local time** as now (Day and Hour are the one-day case). A finished period is compared with the whole

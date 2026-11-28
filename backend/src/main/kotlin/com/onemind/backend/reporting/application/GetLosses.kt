@@ -40,6 +40,7 @@ data class LossesView(
     val businessDay: LocalDate,
     val timeZone: String,
     val venues: List<ScopedVenue>,
+    val coveredVenueIds: Set<UUID>,
     val ranges: SalesRanges,
     /** Null when no requested venue has data yet. */
     val figures: LossFigures?,
@@ -78,29 +79,31 @@ class GetLosses(
         if (period == SalesPeriod.HOUR) throw LossesHourUnsupportedException()
         val ranges = SalesRanges.of(period, anchor, today)
         val days = ranges.elapsedDays(today)
+        val covered = comparedSpans.coveredVenues(scope.ready.map { it.venueId }, ranges.current.from).toSet()
+        val periodScope = scope.copy(venues = scope.venues.filter { it.venueId in covered })
 
         val inputs =
-            scope.ready.map { venue ->
+            periodScope.ready.map { venue ->
                 VenueLosses(
                     venueId = venue.venueId,
                     hours = rollups.hours(venue.venueId, days),
                     typed = rollups.typedDiscounts(venue.venueId, days),
                 )
             }
-        val upToDate = scope.ready.none { rollups.outdatedDays(it.venueId, days, RollupVersion.CURRENT).isNotEmpty() }
+        val upToDate = periodScope.ready.none { rollups.outdatedDays(it.venueId, days, RollupVersion.CURRENT).isNotEmpty() }
         val figures = if (inputs.isEmpty()) null else LossCalculator.compute(inputs, upToDate)
         figures?.discountMismatches?.forEach {
             log.warn("Typed discounts above bill-level discounts: venueId={}, businessDay={}", it.venueId, it.day)
         }
 
-        val compared = comparedSpans.venues(scope.ready.map { it.venueId }, ranges)
+        val compared = comparedSpans.venues(periodScope.ready.map { it.venueId }, ranges)
         val comparison =
             if (compared.isEmpty()) {
                 null
             } else {
                 val current = inputs.filter { it.venueId in compared }.flatMap { it.hours }
                 val previous =
-                    scope.ready.filter { it.venueId in compared }.flatMap { venue ->
+                    periodScope.ready.filter { it.venueId in compared }.flatMap { venue ->
                         comparedSpans.hours(venue.venueId, ranges, scope, today, now, requireNotNull(venue.dataAsOf))
                     }
                 val currentShare = LossCalculator.share(LossCalculator.loss(current).totalMinor, current.sumOf { it.paidMinor })
@@ -116,12 +119,13 @@ class GetLosses(
                 )
             }
 
-        val posGaps = scope.ready.map { pos.dataGaps(it.venueId, days.first()..days.last()) }
+        val posGaps = periodScope.ready.map { pos.dataGaps(it.venueId, days.first()..days.last()) }
         return LossesView(
             currency = scope.currency,
             businessDay = today,
             timeZone = scope.zone.id,
             venues = scope.venues,
+            coveredVenueIds = covered,
             ranges = ranges,
             figures = figures,
             comparison = comparison,

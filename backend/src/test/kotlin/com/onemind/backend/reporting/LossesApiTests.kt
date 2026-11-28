@@ -79,6 +79,51 @@ class LossesApiTests {
     private val shared by lazy { syncedOwner() }
 
     @Test
+    fun `a covered empty day retains real zero figures`() {
+        val (owner, venue) = syncedOwner()
+        jdbc.update("delete from reporting.hourly_sales where venue_id = ? and business_day = '2026-11-19'", venue)
+        jdbc.update("delete from reporting.discount_daily where venue_id = ? and business_day = '2026-11-19'", venue)
+        val response = get(owner, "period=DAY&date=2026-11-19", venue)
+        assertEquals("READY", response["status"].asString())
+        assertEquals(0L, response["possibleLoss"]["total"]["amountMinor"].asLong())
+        assertTrue(response["pendingVenueIds"].isEmpty)
+    }
+
+    @Test
+    fun `an aggregate excludes a venue whose period starts before its coverage`() {
+        val (owner, venue) = syncedOwner()
+        val other =
+            requireNotNull(
+                jdbc.queryForObject<UUID>(
+                    "select v.id from account.venue v join account.membership m on m.organization_id = v.organization_id " +
+                        "where m.user_id = ? and v.id <> ? order by v.id limit 1",
+                    owner,
+                    venue,
+                ),
+            )
+        jdbc.update("delete from reporting.rollup_state where venue_id = ? and business_day < '2026-11-18'", other)
+        val response = get(owner, "period=WEEK", venue, other)
+        val alone = get(owner, "period=WEEK", venue)
+        assertEquals("READY", response["status"].asString())
+        assertEquals(alone["possibleLoss"], response["possibleLoss"])
+        assertEquals(listOf(other.toString()), response["pendingVenueIds"].toList().map { it.asString() })
+        assertEquals("NO_DATA_YET", response["venues"].first { it["venueId"].asString() == other.toString() }["status"].asString())
+    }
+
+    @Test
+    fun `uncovered and partially covered periods are unavailable rather than zero`() {
+        val (owner, venue) = shared
+        listOf("period=DAY&date=2026-09-01", "period=WEEK&date=2026-10-23", "period=MONTH&date=2026-10-25").forEach { query ->
+            val response = get(owner, query, venue)
+            assertEquals("NO_DATA_YET", response["status"].asString())
+            assertTrue(response["possibleLoss"].isNull)
+            assertTrue(response["comparison"].isNull)
+            assertEquals(listOf(venue.toString()), response["pendingVenueIds"].toList().map { it.asString() })
+            assertEquals("NO_DATA_YET", response["venues"].first()["status"].asString())
+        }
+    }
+
+    @Test
     fun `this week's losses equal an independent SQL calculation`() {
         val (owner, venue) = shared
 

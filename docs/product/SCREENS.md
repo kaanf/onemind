@@ -226,6 +226,9 @@ First release: only *This week*; the *Now* tab is not shown (`MVP_SCOPE.md`).
   day, not the device date. Choosing a date from Hour switches to Day; choosing Hour clears the
   historical date and returns to the current hour. *Current period* clears the date; Cancel leaves
   the selection unchanged. After a failed historical request, *Current period* remains available.
+- Unimported periods and partially covered weeks/months show unavailable figures, never zero totals;
+  only venues with coverage from the period start are included. The note names missing period data
+  rather than promising that an earlier period is still syncing.
 - Date changes load with skeletons and use separate ETag/read-cache keys. Products by hour opens
   the selected day (even when Sales shows its week/month); Discounts & losses inherits the date
   and period (Hour maps to Day). Opening losses directly from Today keeps its existing current-week

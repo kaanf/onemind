@@ -56,6 +56,7 @@ data class SalesView(
     val businessDay: LocalDate,
     val timeZone: String,
     val venues: List<ScopedVenue>,
+    val coveredVenueIds: Set<UUID>,
     val ranges: SalesRanges,
     /** The current local hour for `HOUR`, else null. */
     val hour: Int?,
@@ -98,20 +99,23 @@ class GetSales(
         val ranges = SalesRanges.of(period, anchor, today)
         val hour = if (period == SalesPeriod.HOUR) BusinessDayCalendar.localHour(now, scope.zone) else null
         val days = ranges.elapsedDays(today)
+        val covered = comparedSpans.coveredVenues(scope.ready.map { it.venueId }, ranges.current.from).toSet()
+        val periodScope = scope.copy(venues = scope.venues.filter { it.venueId in covered })
 
-        val current = scope.ready.associate { it.venueId to currentHours(it.venueId, days, hour) }
-        val upToDate = scope.ready.none { rollups.outdatedDays(it.venueId, days, RollupVersion.CURRENT).isNotEmpty() }
-        val figures = if (scope.ready.isEmpty()) null else SalesCalculator.compute(current.values.flatten(), upToDate)
+        val current = periodScope.ready.associate { it.venueId to currentHours(it.venueId, days, hour) }
+        val upToDate = periodScope.ready.none { rollups.outdatedDays(it.venueId, days, RollupVersion.CURRENT).isNotEmpty() }
+        val figures = if (periodScope.ready.isEmpty()) null else SalesCalculator.compute(current.values.flatten(), upToDate)
         return SalesView(
             currency = scope.currency,
             businessDay = today,
             timeZone = scope.zone.id,
             venues = scope.venues,
+            coveredVenueIds = covered,
             ranges = ranges,
             hour = hour,
             figures = figures,
-            comparison = comparison(scope, ranges, current, now, today),
-            gaps = gaps(scope, days, figures),
+            comparison = comparison(periodScope, ranges, current, now, today),
+            gaps = gaps(periodScope, days, figures),
         )
     }
 

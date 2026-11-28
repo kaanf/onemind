@@ -29,7 +29,13 @@ class ComparedSpans(
     fun venues(
         venueIds: Collection<UUID>,
         ranges: SalesRanges,
-    ): List<UUID> = venueIds.filter { venueId -> rollups.firstDay(venueId)?.let { !it.isAfter(ranges.comparedFrom) } == true }
+    ): List<UUID> = coveredVenues(venueIds, ranges.comparedFrom)
+
+    /** Conservative coverage seam: a partial period is unavailable, never presented as a full total. */
+    fun coveredVenues(
+        venueIds: Collection<UUID>,
+        from: LocalDate,
+    ): List<UUID> = venueIds.filter { venueId -> rollups.firstDay(venueId)?.let { !it.isAfter(from) } == true }
 
     /** The compared span's hours of [venueId]; [dataAsOf] is its last bills sync. */
     fun hours(
