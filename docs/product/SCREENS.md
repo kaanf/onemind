@@ -156,10 +156,18 @@ Live overview of the current business day for the selected venue (or all venues)
     venues shows *No venues yet*. If the venue list fails to load and none is known, the error shows
     with *Try again*, which loads the list again. The default *All venues* over venues with different
     currencies or business days gets `422 CURRENCIES_DIFFER` / `BUSINESS_DAYS_DIFFER`, shown as the
-    existing "These venues can't be shown together. Choose one venue." (the switcher, P7, is how to
-    choose one).
+    existing "These venues can't be shown together. Choose one venue." The header's switcher remains
+    available in this error state so the owner can choose one venue.
   - Header: the venue button shows a green status dot and the scope's name (*Demo · Main bar*, or *All
-    venues*) with the canvas's chevron, but no click until the switcher sheet exists (P7). The account
+    venues*) with the canvas's chevron. It opens a bottom sheet listing accessible venues, including
+    unfollowed ones; *All venues* is offered when there are multiple venues (or remains visible when
+    already selected after the list shrinks to one) and keeps the followed-venue
+    aggregation rule above. A radio indicator marks the current selection. Selecting a row closes the
+    sheet, updates the shared scope for Today, Sales and Staff, and loads that scope's figures. Dismissal
+    keeps the selection. A venue removed from the accessible list cannot be selected. The sheet uses
+    existing design tokens as an interim P7 implementation (`VenueSwitcherSheet`), pending the final
+    canvas design. Selection remains in memory for this app session; restoring it after app restart is
+    a separate persistence follow-up. The account
     button is always drawn: the initials of `GET /me` `displayName` (first and last word), or a person
     glyph without a name (never invented initials); it has no click yet. Signing out forgets the venues,
     the scope and the profile.

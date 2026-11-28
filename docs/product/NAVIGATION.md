@@ -60,6 +60,10 @@ flowchart LR
 - Shortcuts across tabs: Today opens Staff (*On shift*), Tables (*Occupancy*) and Discounts &
   losses (*Possible loss*). Discounts & losses opens Waiter detail.
 - The selected venue (or *All venues*) is global state, shared by all tabs.
+- Built venue switcher: Today header → bottom sheet → choose one accessible venue or *All venues*
+  (when there are multiple). Selection closes the sheet and updates the global scope; dismissing it
+  changes nothing. It remains usable when an aggregate fails because venues cannot be combined.
+  The interim P7 sheet lives in `VenueSwitcherSheet`; selection lasts for the app session only.
 - Entry points to S4–S7 inside the Stock tab are **not designed** (only Order plan / Idle stock /
   Count are segmented tabs). Proposed: a stock overflow menu or list; confirm with design.
 

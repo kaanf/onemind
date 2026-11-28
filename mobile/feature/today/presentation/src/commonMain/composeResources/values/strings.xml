@@ -2,6 +2,9 @@
 <resources>
     <string name="today_title">Today</string>
     <string name="today_all_venues">All venues</string>
+    <string name="today_switcher_title">Choose venue</string>
+    <string name="today_switcher_hint">All venues includes the venues you follow, or every venue if you follow none.</string>
+    <string name="today_switcher_close">Close</string>
     <!-- Spoken for the venue button: "Venue: Main bar" -->
     <string name="today_venue_description">Venue: %1$s</string>
     <string name="today_account_description">Account</string>
