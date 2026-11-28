@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +31,7 @@ import com.onemind.core.designsystem.theme.OneMindTheme
  * trailing value + meta, optional chevron. Pass `showDivider = false` for the last row.
  */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun ListRow(
     title: String,
     modifier: Modifier = Modifier,
@@ -66,15 +69,14 @@ fun ListRow(
         ) {
             leading?.invoke()
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.heroGap),
+                    verticalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.hairlineGap),
                 ) {
                     Text(
                         text = title,
                         style = type.body.copy(fontWeight = if (meta != null) FontWeight.SemiBold else FontWeight.Medium),
                         color = colors.textPrimary,
-                        modifier = Modifier.weight(1f, fill = false),
                     )
                     titleBadge?.invoke()
                 }
