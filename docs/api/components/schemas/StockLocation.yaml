@@ -1,0 +1,30 @@
+type: object
+description: |
+  A place where a venue keeps stock (`docs/domain/STOCK.md#locations-par-levels-transfers-s4-s5`).
+  While a venue has locations, exactly one is the receiving location (invoices land there) and exactly
+  one is the sales location (POS sales are taken from it); both can be the same location.
+required:
+  - id
+  - name
+  - type
+  - isReceiving
+  - isSalesLocation
+  - version
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  type:
+    $ref: ./LocationType.yaml
+  isReceiving:
+    type: boolean
+    description: The main storage, where invoices land unless changed on the invoice.
+  isSalesLocation:
+    type: boolean
+    description: The location POS sales are taken from (theoretical usage).
+  version:
+    type: integer
+    format: int32
+    description: Optimistic-locking version; send it with `PUT` and `/archive` (`409 VERSION_CONFLICT`).

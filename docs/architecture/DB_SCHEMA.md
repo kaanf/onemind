@@ -136,5 +136,11 @@ revisit at millions of rows (range partitioning by `business_day`).
 
 ## `stock`
 
-In the first release (R31); tables are added with the first stock migration. Model in `docs/domain/MODEL.md` and `docs/domain/STOCK.md` (append-only
-movements, receipts, counts, transfers, recipes, locations).
+In the first release (R31). Model in `docs/domain/MODEL.md` and `docs/domain/STOCK.md` (append-only
+movements, receipts, counts, transfers, recipes, locations); tables arrive slice by slice. Nothing is
+deleted by the application (product rule 4); only the organization purge deletes a venue's stock rows
+(R31).
+
+| Table | Key | Columns | Notes |
+|-------|-----|---------|-------|
+| `location` (V015) | `id` | `venue_id`, `name`, `type` (`BAR`/`STORAGE`/`VEHICLE`/`OTHER`), `is_receiving`, `is_sales_location`, `archived_at`, `version`, `created_at`, `updated_at` | Partial unique indexes over active rows: `(venue_id, lower(name))`, one receiving and one sales location per venue. Changes of one venue run under the advisory lock `stock-locations:<venueId>`. |

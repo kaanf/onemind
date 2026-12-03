@@ -228,9 +228,9 @@ RFC 9457 Problem Details with extension members:
 
 | Method | Path | Screen |
 |--------|------|--------|
-| GET / POST | `/locations` | S4 |
-| PUT | `/locations/{id}` | location form |
-| POST | `/locations/{id}/archive` | location form |
+| GET / POST | `/locations` | S4 (built: owner only until P2; responses carry the whole list) |
+| PUT | `/locations/{id}` | location form (built) |
+| POST | `/locations/{id}/archive` | location form (built) |
 | GET / POST | `/stock-items` | S6, S7 |
 | PUT | `/stock-items/{id}` | – |
 | GET | `/stock?locationId=…` | S4, stock tab |

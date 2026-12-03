@@ -1,0 +1,26 @@
+type: object
+description: |
+  The full location (no PATCH). `true` on a role moves it here from the location that had it; `false`
+  on the location that has it is `422` (move the role to another location instead).
+required:
+  - name
+  - type
+  - isReceiving
+  - isSalesLocation
+  - version
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 60
+    pattern: '.*\S.*'
+    description: Trimmed; unique among the venue's active locations, ignoring case.
+  type:
+    $ref: ./LocationType.yaml
+  isReceiving:
+    type: boolean
+  isSalesLocation:
+    type: boolean
+  version:
+    type: integer
+    format: int32
