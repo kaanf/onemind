@@ -1,9 +1,5 @@
 package com.onemind.sales.presentation.losses
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +35,6 @@ import com.onemind.core.designsystem.components.OneMindCard
 import com.onemind.core.designsystem.components.OneMindListCard
 import com.onemind.core.designsystem.components.OneMindLoadingSlot
 import com.onemind.core.designsystem.components.WarningCard
-import com.onemind.core.designsystem.theme.OneMindMotion
 import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.core.presentation.util.UiText
 import com.onemind.sales.domain.losses.LossesPeriod
@@ -113,13 +108,8 @@ fun LossesScreen(
     ) {
         // The canvas has no period control: 02c shows the week (*2 to 8 Nov*), the ViewModel's default.
         // Loading and figures are one layout: the cards stay and only their value slots shimmer, so nothing
-        // moves when the answer arrives. Messages crossfade in place; a refresh of the same state doesn't animate.
-        AnimatedContent(
-            targetState = state.content,
-            transitionSpec = { (fadeIn(OneMindMotion.medium()) togetherWith fadeOut(OneMindMotion.medium())).using(null) },
-            contentKey = { if (it is LossesContent.Loading || it is LossesContent.Ready) LossesContent.Ready::class else it::class },
-            label = "losses",
-        ) { content ->
+        // moves when the answer arrives.
+        state.content.let { content ->
             val loadingDescription = stringResource(Res.string.sales_detail_loading)
             val loading = content == LossesContent.Loading
             Column(
@@ -127,7 +117,7 @@ fun LossesScreen(
                 modifier = if (loading) Modifier.semantics { contentDescription = loadingDescription } else Modifier,
             ) {
                 when (content) {
-                    // One call site for both, so each value slot crossfades from its skeleton in place.
+                    // One call site for both, so each value slot swaps its skeleton for the value in place.
                     LossesContent.Loading, is LossesContent.Ready -> {
                         LossesContentColumn(content as? LossesContent.Ready)
                     }
@@ -368,7 +358,7 @@ private fun DiscountTypes(rows: List<DiscountRow>) {
 
 /**
  * A by-type row: 60 high, 10 × 10 swatch, name 15/600 over meta 12, amount 15/500, divider. While
- * [loading], meta and amount shimmer in their slots and crossfade to the values.
+ * [loading], meta and amount shimmer in their slots until the values arrive.
  */
 @Composable
 private fun LossTypeRow(
