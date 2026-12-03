@@ -111,8 +111,9 @@ erDiagram
 - **StockItem**: `id`, `venueId`, `name`, `unit (BOTTLE|KEG|PIECE|BOX|L|KG)`, `unitSize`
   (e.g. 1 L), `caseSize` (6), `supplierId`, `unitCost`, `lastCountedAt`,
   `excludedFromOrdering` (idle "stop reordering").
-- **StockLocation**: `id`, `venueId`, `name` (user-defined: *Bar*, *Back storage*, *Home*…),
-  `isReceiving`, `isSalesLocation`, `archivedAt?`, `sortOrder`.
+- **StockLocation**: `id`, `venueId`, `name` (user-defined: *Bar*, *Back storage*, *Home*…; unique
+  among active locations, ignoring case), `type (BAR|STORAGE|VEHICLE|OTHER)` (a label),
+  `isReceiving`, `isSalesLocation`, `archivedAt?`, `version`. Listed oldest first.
 - **ParLevel**: `locationId`, `stockItemId`, `par`.
 - **StockMovement** (append-only): `id`, `stockItemId`, `locationId`, `qtyDelta`, `type
   (DELIVERY|SALE_USAGE|TRANSFER_OUT|TRANSFER_IN|COUNT_ADJUSTMENT|CORRECTION)`, `reason?`,

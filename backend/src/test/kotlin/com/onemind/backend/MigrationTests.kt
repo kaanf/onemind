@@ -26,10 +26,10 @@ class MigrationTests {
     fun `flyway history lives in platform and module schemas exist`() {
         val schemas =
             jdbc.queryForList(
-                "select schema_name from information_schema.schemata where schema_name in ('platform', 'account', 'pos', 'reporting')",
+                "select schema_name from information_schema.schemata where schema_name in ('platform', 'account', 'pos', 'reporting', 'stock')",
                 String::class.java,
             )
-        assertEquals(setOf("platform", "account", "pos", "reporting"), schemas.toSet())
+        assertEquals(setOf("platform", "account", "pos", "reporting", "stock"), schemas.toSet())
         assertEquals(0, jdbc.queryForObject<Int>("select count(*) from platform.flyway_schema_history where not success"))
     }
 

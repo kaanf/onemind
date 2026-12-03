@@ -46,8 +46,9 @@ The design's Stock tab opens on *Order plan | Idle stock | Count*, two of which 
 In the first release the Stock tab opens on **locations and stock value (S4)**; adding a receipt
 (S6), starting a count (S3), transfers (S5) and recipes (S7) are reached from there.
 
-**Design to be added** (owner will add to the canvas): Stock tab landing for the first release,
-location create/edit form.
+Designs (Cross-platform page, *Stock · v1*): 04 Stock landing (`StockPlan`), S1 location form
+(`StockLocationForm`), S4 count, and the empty states E04 Stock *not set up*, ES1 first location and
+ES4 first count. The form's *Who can move stock* choice waits for P2.
 
 ## Adjustments from the Storyous API check (2026-11-20)
 

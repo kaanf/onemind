@@ -306,6 +306,8 @@ class OrganizationPurgeTests {
         jdbc.update("insert into reporting.desk_capacity (venue_id, desk_id) values (?, ?)", venue, desk)
         jdbc.update("insert into reporting.rollup_state (venue_id, business_day, refreshed_at) values (?, current_date, now())", venue)
 
+        jdbc.update("insert into stock.location (venue_id, name, type) values (?, 'Main bar', 'BAR')", venue)
+
         return Seeded(org, venue, user, connection, bill, billItem)
     }
 
@@ -346,6 +348,7 @@ class OrganizationPurgeTests {
                 "reporting.discount_daily" to byVenue,
                 "reporting.desk_capacity" to byVenue,
                 "reporting.rollup_state" to byVenue,
+                "stock.location" to byVenue,
             )
     }
 }

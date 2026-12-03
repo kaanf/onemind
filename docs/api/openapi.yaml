@@ -20,6 +20,8 @@ tags:
     description: Interim demo onboarding (dev/demo only) until the Storyous connection exists (P15).
   - name: Dashboard
     description: Screen-shaped reads of POS figures (docs/domain/METRICS.md).
+  - name: Stock
+    description: Our own stock data per venue (docs/domain/STOCK.md); never written to the POS.
 paths:
   /auth/email/start:
     $ref: ./paths/account/auth-email-start.yaml
@@ -51,6 +53,12 @@ paths:
     $ref: ./paths/dashboard/products.yaml
   /dashboard/staff:
     $ref: ./paths/dashboard/staff.yaml
+  /venues/{venueId}/locations:
+    $ref: ./paths/stock/locations.yaml
+  /venues/{venueId}/locations/{locationId}:
+    $ref: ./paths/stock/location.yaml
+  /venues/{venueId}/locations/{locationId}/archive:
+    $ref: ./paths/stock/location-archive.yaml
 components:
   securitySchemes:
     bearerAuth:

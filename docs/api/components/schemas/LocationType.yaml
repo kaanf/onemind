@@ -1,0 +1,9 @@
+type: string
+description: |
+  What a stock location is, as the owner labels it (location form). A label only: sales are taken from
+  the one location marked `isSalesLocation`, whatever its type (owner decision 2026-12-03).
+enum:
+  - BAR
+  - STORAGE
+  - VEHICLE
+  - OTHER

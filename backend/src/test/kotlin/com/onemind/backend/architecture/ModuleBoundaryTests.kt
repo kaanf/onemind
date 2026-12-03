@@ -47,7 +47,10 @@ class ModuleBoundaryTests {
                 "reporting.package-info",
                 "reporting.application.PurgeOrganizationReportingData",
                 "reporting.infra.persistence.ReportingOrganizationDataRepository",
-                "stock.package-info",
+                "stock.web.StockLocationController",
+                "stock.application.EditStockLocations",
+                "stock.domain.VenueLocations",
+                "stock.infra.persistence.StockLocationRepository",
             )
 
         // 146 classes when this was written; the floor catches an import that lost whole areas.

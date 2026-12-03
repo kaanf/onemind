@@ -175,7 +175,7 @@ jooq {
 }
 
 tasks.generateJooqClasses {
-    schemas = listOf("account", "pos", "reporting", "platform")
+    schemas = listOf("account", "pos", "reporting", "stock", "platform")
     basePackageName = "com.onemind.db"
     outputDirectory = layout.buildDirectory.dir("generated-src/jooq")
     migrationLocations.setFromFilesystem("src/main/resources/db/migration")

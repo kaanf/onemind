@@ -1,0 +1,8 @@
+type: object
+description: The version of the resource a command acts on (`409 VERSION_CONFLICT` when it changed).
+required:
+  - version
+properties:
+  version:
+    type: integer
+    format: int32
