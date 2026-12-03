@@ -62,7 +62,9 @@ Treat accent as a single token so it can be switched.
 
 Line height: where the table names none, it is the canvas's `line-height: normal`, which for Inter and
 Inter Tight is the fonts' own ascent + descent, **1.21** of the size. The canvas sets its own only on
-hero figures, auth titles and wrapping paragraphs.
+hero figures, auth titles and wrapping paragraphs. A text line is never shorter than the font itself,
+so a one-line figure set tighter than 1.21 (`display*`) takes `Modifier.figureLine(style)`: the box is the
+style's line height, as in CSS, and the glyphs overhang it centred. Skeleton text lines do the same.
 
 | Style          | Size / weight             | Use |
 |----------------|---------------------------|-----|

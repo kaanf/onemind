@@ -43,6 +43,7 @@ import com.onemind.core.designsystem.components.BarChart
 import com.onemind.core.designsystem.components.DeltaBadge
 import com.onemind.core.designsystem.components.OneMindCard
 import com.onemind.core.designsystem.components.OneMindFilterChip
+import com.onemind.core.designsystem.components.figureLine
 import com.onemind.core.designsystem.components.filterChipRow
 import com.onemind.core.designsystem.theme.OneMindMotion
 import com.onemind.core.designsystem.theme.OneMindTheme
@@ -277,6 +278,7 @@ private fun Chart(
                         text = stringResource(Res.string.sales_products_sold, product.sold),
                         style = type.displaySmall,
                         color = colors.textPrimary,
+                        modifier = Modifier.figureLine(type.displaySmall),
                     )
                 }
                 product.peakHour?.let {

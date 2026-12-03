@@ -56,6 +56,7 @@ import com.onemind.core.designsystem.components.StatTile
 import com.onemind.core.designsystem.components.StatTileStyle
 import com.onemind.core.designsystem.components.VenueButton
 import com.onemind.core.designsystem.components.WarningCard
+import com.onemind.core.designsystem.components.figureLine
 import com.onemind.core.designsystem.icons.OneMindIcons
 import com.onemind.core.designsystem.theme.OneMindColors
 import com.onemind.core.designsystem.theme.OneMindTheme
@@ -333,7 +334,14 @@ private fun RevenueCard(today: TodayUi) {
                 OneMindLoadingSlot(
                     value = today.paidSoFar ?: empty.takeUnless { loading },
                     skeleton = { OneMindSkeletonText(type.displayLarge, width = SKELETON_HERO) },
-                ) { Text(text = it, style = type.displayLarge, color = colors.textPrimary) }
+                ) {
+                    Text(
+                        text = it,
+                        style = type.displayLarge,
+                        color = colors.textPrimary,
+                        modifier = Modifier.figureLine(type.displayLarge),
+                    )
+                }
                 if (loading) {
                     OneMindSkeletonText(
                         type.caption,

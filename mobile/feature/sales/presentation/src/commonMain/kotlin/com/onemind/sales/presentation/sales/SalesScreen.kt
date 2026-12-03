@@ -53,6 +53,7 @@ import com.onemind.core.designsystem.components.PlaceholderScreen
 import com.onemind.core.designsystem.components.SegmentedTabs
 import com.onemind.core.designsystem.components.StatTile
 import com.onemind.core.designsystem.components.WarningCard
+import com.onemind.core.designsystem.components.figureLine
 import com.onemind.core.designsystem.icons.OneMindIcons
 import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.core.presentation.util.UiText
@@ -342,7 +343,7 @@ private fun RevenueCard(sales: SalesUi) {
                 OneMindLoadingSlot(
                     value = sales.revenue ?: empty.takeUnless { loading },
                     skeleton = { OneMindSkeletonText(type.display, width = SKELETON_HERO) },
-                ) { Text(text = it, style = type.display, color = colors.textPrimary) }
+                ) { Text(text = it, style = type.display, color = colors.textPrimary, modifier = Modifier.figureLine(type.display)) }
                 if (loading) {
                     OneMindSkeletonText(
                         type.caption,
