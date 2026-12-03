@@ -1,7 +1,7 @@
 # Database schema (draft)
 
-> **Status: accepted** (2026-11-20) for `platform`, `account`, `pos` and `reporting`. `stock` follows
-> after open questions P13/P14. Flyway migrations are written from this file; keep both in sync.
+> **Status: accepted** (2026-11-20) for `platform`, `account`, `pos` and `reporting`. `stock` is in
+> the first release (R31) and is accepted with its first migration. Flyway migrations are written from this file; keep both in sync.
 
 Follows [ADR 0002](adr/0002_POSTGRES_FLYWAY_JOOQ.md) (PostgreSQL + Flyway + jOOQ),
 [ADR 0013](adr/0013_BACKEND_MODULE_STRUCTURE.md) (schema per module, no cross-schema reads) and
@@ -136,5 +136,5 @@ revisit at millions of rows (range partitioning by `business_day`).
 
 ## `stock`
 
-Pending P13/P14. Model in `docs/domain/MODEL.md` and `docs/domain/STOCK.md` (append-only
+In the first release (R31); tables are added with the first stock migration. Model in `docs/domain/MODEL.md` and `docs/domain/STOCK.md` (append-only
 movements, receipts, counts, transfers, recipes, locations).
