@@ -101,6 +101,7 @@ class StockLocationApiTests {
         update(owner, UUID.randomUUID(), """{"name": "X", "type": "BAR", "isReceiving": true, "isSalesLocation": true, "version": 0}""")
             .andExpectProblem(404, "LOCATION_NOT_FOUND")
         create(owner, """{"name": "   ", "type": "BAR"}""").andExpectProblem(400, "VALIDATION_FAILED")
+        create(owner, """{"name": "\u00A0\u00A0", "type": "BAR"}""").andExpectProblem(400, "LOCATION_NAME_BLANK")
     }
 
     @Test

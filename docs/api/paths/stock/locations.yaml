@@ -31,7 +31,8 @@ post:
   description: |
     Adds a location (S1 location form, ES1 first location). Owner only (P2).
 
-    Errors: `409 LOCATION_NAME_TAKEN` when an active location already has the name (ignoring case).
+    Errors: `400 LOCATION_NAME_BLANK` for a name that is empty after trimming (Unicode spaces too);
+    `409 LOCATION_NAME_TAKEN` when an active location already has the name (ignoring case).
   parameters:
     - $ref: ../../components/parameters/VenueId.yaml
     - $ref: ../../components/parameters/IdempotencyKey.yaml

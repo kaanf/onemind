@@ -2,6 +2,7 @@ package com.onemind.backend.stock
 
 import com.onemind.backend.common.error.VersionConflictException
 import com.onemind.backend.stock.domain.LocationDraft
+import com.onemind.backend.stock.domain.LocationNameBlankException
 import com.onemind.backend.stock.domain.LocationNameTakenException
 import com.onemind.backend.stock.domain.LocationNotFoundException
 import com.onemind.backend.stock.domain.LocationRoleInUseException
@@ -53,6 +54,12 @@ class VenueLocationsTest {
     fun `names are unique ignoring case and surrounding spaces`() {
         assertThrows<LocationNameTakenException> { venue.add(UUID.randomUUID(), draft("  main BAR")) }
         assertThrows<LocationNameTakenException> { venue.update(storage.id, 0, draft("Main Bar", receiving = true)) }
+    }
+
+    @Test
+    fun `a name of only Unicode spaces is blank after trimming`() {
+        assertThrows<LocationNameBlankException> { venue.add(UUID.randomUUID(), draft("\u00A0\u2003")) }
+        assertThrows<LocationNameBlankException> { venue.update(bar.id, 0, draft("\u00A0", sales = true)) }
     }
 
     @Test

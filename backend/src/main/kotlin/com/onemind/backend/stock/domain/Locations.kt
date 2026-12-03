@@ -1,6 +1,7 @@
 package com.onemind.backend.stock.domain
 
 import com.onemind.backend.common.error.ConflictException
+import com.onemind.backend.common.error.InvalidRequestException
 import com.onemind.backend.common.error.NotFoundException
 import com.onemind.backend.common.error.RuleViolationException
 import com.onemind.backend.common.error.VersionConflictException
@@ -56,7 +57,7 @@ class VenueLocations(
         id: UUID,
         draft: LocationDraft,
     ): LocationChanges {
-        val name = draft.name.trim()
+        val name = locationName(draft.name)
         requireFreeName(name, except = null)
         val first = active.isEmpty()
         val created =
@@ -77,7 +78,7 @@ class VenueLocations(
         draft: LocationDraft,
     ): LocationChanges {
         val current = find(id, version)
-        val name = draft.name.trim()
+        val name = locationName(draft.name)
         requireFreeName(name, except = id)
         LocationRole.entries.forEach { role ->
             val keeps = if (role == LocationRole.RECEIVING) draft.isReceiving else draft.isSalesLocation
@@ -133,6 +134,9 @@ class VenueLocations(
         return current
     }
 
+    /** The trimmed name; blank after trimming (Unicode spaces too, which the request pattern lets through) is refused. */
+    private fun locationName(raw: String): String = raw.trim().ifEmpty { throw LocationNameBlankException() }
+
     private fun requireFreeName(
         name: String,
         except: UUID?,
@@ -145,6 +149,12 @@ class LocationNotFoundException :
     NotFoundException(
         code = "LOCATION_NOT_FOUND",
         detail = "This location doesn't exist or was archived.",
+    )
+
+class LocationNameBlankException :
+    InvalidRequestException(
+        code = "LOCATION_NAME_BLANK",
+        detail = "Give the location a name.",
     )
 
 class LocationNameTakenException :

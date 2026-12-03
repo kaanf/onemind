@@ -6,7 +6,7 @@ put:
   description: |
     Replaces the location (S1 location form). Owner only (P2).
 
-    Errors: `404 LOCATION_NOT_FOUND` (unknown or archived); `409 VERSION_CONFLICT`;
+    Errors: `400 LOCATION_NAME_BLANK`; `404 LOCATION_NOT_FOUND` (unknown or archived); `409 VERSION_CONFLICT`;
     `409 LOCATION_NAME_TAKEN`; `422 RECEIVING_LOCATION_REQUIRED` / `422 SALES_LOCATION_REQUIRED` when
     the request takes a role away from the location that has it.
   parameters:
