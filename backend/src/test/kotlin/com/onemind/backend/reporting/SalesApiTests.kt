@@ -140,6 +140,24 @@ class SalesApiTests {
     }
 
     @Test
+    fun `days the initial import hasn't reached are unavailable rather than zero`() {
+        val (owner, venue) = syncedOwner()
+        // As if the initial import had stopped after 18 November (it imports a few days per run).
+        jdbc.update(
+            "update pos.sync_cursor set cursor = 'INITIAL|2026-11-19|2026-11-20T20:00:00Z' where venue_id = ? and resource = 'BILLS'",
+            venue,
+        )
+
+        listOf("period=DAY&date=2026-11-19", "period=WEEK").forEach { query ->
+            val response = get(owner, query, venue)
+            assertEquals("NO_DATA_YET", response["status"].asString(), query)
+            assertTrue(response["revenue"].isNull, query)
+            assertEquals(listOf(venue.toString()), response["pendingVenueIds"].toList().map { it.asString() })
+        }
+        assertEquals("READY", get(owner, "period=DAY&date=2026-11-18", venue)["status"].asString())
+    }
+
+    @Test
     fun `uncovered and partially covered periods are unavailable rather than zero`() {
         val (owner, venue) = shared
         listOf("period=DAY&date=2026-09-01", "period=WEEK&date=2026-10-23", "period=MONTH&date=2026-10-25").forEach { query ->

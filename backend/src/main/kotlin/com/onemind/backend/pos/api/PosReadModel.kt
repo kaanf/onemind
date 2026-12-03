@@ -200,6 +200,13 @@ class PosReadModel(
     /** When the venue's bills last synced successfully; `null` before the first sync (no data yet, rule 2). */
     fun lastBillsSyncAt(venueId: UUID): Instant? = facts.lastBillsSyncAt(venueId)
 
+    /**
+     * While the initial bills import of [venueId] still runs (oldest first, a few days per run): the
+     * first business day it hasn't imported yet, so that day and later ones aren't data yet (rule 2).
+     * `null` once it is done, and before the first import (there are no rollups then either).
+     */
+    fun initialImportPendingFrom(venueId: UUID): LocalDate? = facts.initialImportPendingFrom(venueId)
+
     companion object {
         const val DEFAULT_PAGE = 500
     }

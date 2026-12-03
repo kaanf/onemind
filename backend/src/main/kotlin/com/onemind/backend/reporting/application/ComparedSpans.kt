@@ -39,7 +39,7 @@ class ComparedSpans(
         to: LocalDate = from,
     ): List<UUID> =
         venueIds.filter { venueId ->
-            val startsInCoverage = rollups.firstDay(venueId)?.let { !it.isAfter(from) } == true
+            val startsInCoverage = imported(venueId, from, to)
             // Quarantined whole bills have no usable day. Without any readable bill facts in this span,
             // an empty rollup could mean unreadable sales rather than a confirmed zero. Recovery writes
             // the facts and triggers another rollup; no extra persisted state or guessed date is needed.
@@ -48,6 +48,19 @@ class ComparedSpans(
                     rollups.hours(venueId, DaySpan(from, to).days).isNotEmpty()
             )
         }
+
+    /**
+     * Whether [venueId]'s bills from [from] to [to] are imported: its data (first rollup day) starts by
+     * [from], and a still-running initial import has passed [to] (days it hasn't reached have no rollups
+     * yet, which would read as zero sales).
+     */
+    fun imported(
+        venueId: UUID,
+        from: LocalDate,
+        to: LocalDate = from,
+    ): Boolean =
+        rollups.firstDay(venueId)?.let { !it.isAfter(from) } == true &&
+            pos.initialImportPendingFrom(venueId)?.let { to.isBefore(it) } != false
 
     /** The compared span's hours of [venueId]; [dataAsOf] is its last bills sync. */
     fun hours(
