@@ -25,7 +25,7 @@ enum class StatTileStyle {
 
 /**
  * Label + value, laid out by the caller in a grid of 2–3 columns. A `null` [value] (loading) shimmers in
- * the value's line, exactly as tall as the value, and crossfades to it in place when it arrives.
+ * the value's line, exactly as tall as the value, and is replaced by it in place when it arrives.
  */
 @Composable
 fun StatTile(

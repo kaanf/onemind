@@ -585,7 +585,7 @@ private val LoadingToday =
         dataGaps = emptyList(),
     )
 
-/** A live-figure tile (18/600) whose value shimmers while loading and crossfades in place. */
+/** A live-figure tile (18/600) whose value shimmers while loading. */
 @Composable
 private fun LiveFigure(
     label: String,

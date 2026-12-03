@@ -654,7 +654,7 @@ private fun loadingSales(period: SalesPeriod) =
         updatedAt = null,
     )
 
-/** A stat (12 + 16/600) whose value shimmers while loading and crossfades in place. */
+/** A stat (12 + 16/600) whose value shimmers while loading. */
 @Composable
 private fun SalesStat(
     label: String,
