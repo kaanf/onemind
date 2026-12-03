@@ -43,7 +43,7 @@ fun PlaceholderScreen(
         )
         Text(
             text = message,
-            style = OneMindTheme.typography.body,
+            style = OneMindTheme.typography.paragraph,
             color = OneMindTheme.colors.textSecondary,
         )
     }

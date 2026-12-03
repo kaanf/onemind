@@ -114,7 +114,7 @@ fun EmailCodeScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.textGap)) {
                 Text(text = stringResource(Res.string.auth_code_title), style = OneMindTheme.typography.title, color = colors.textPrimary)
-                Text(text = bodyText(state.email), style = OneMindTheme.typography.body, color = colors.textSecondary)
+                Text(text = bodyText(state.email), style = OneMindTheme.typography.paragraph, color = colors.textSecondary)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(spacing.rowGap)) {

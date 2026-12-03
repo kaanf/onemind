@@ -39,6 +39,7 @@ import com.onemind.core.designsystem.components.OneMindCard
 import com.onemind.core.designsystem.components.OneMindListCard
 import com.onemind.core.designsystem.components.OneMindLoadingSlot
 import com.onemind.core.designsystem.components.WarningCard
+import com.onemind.core.designsystem.components.figureLine
 import com.onemind.core.designsystem.theme.OneMindMotion
 import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.core.presentation.util.UiText
@@ -209,7 +210,12 @@ private fun Hero(losses: LossesUi?) {
                         value = losses?.possibleLoss,
                         skeleton = { SkeletonLine(type.display, widthFraction = SKELETON_HERO_FIGURE) },
                     ) {
-                        Text(text = it, style = type.display, color = colors.textPrimary, modifier = Modifier.semantics { heading() })
+                        Text(
+                            text = it,
+                            style = type.display,
+                            color = colors.textPrimary,
+                            modifier = Modifier.figureLine(type.display).semantics { heading() },
+                        )
                     }
                 }
                 if (losses == null || losses.change != null || losses.records != null || losses.sharePercent != null) {

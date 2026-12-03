@@ -60,6 +60,12 @@ Treat accent as a single token so it can be switched.
   `Overline` (11/600 labels, Inter Tight 22/600 figures), with `fitValue` for currency-bearing
   totals in narrow columns; fitting changes size, never the font family or the formatted value.
 
+Line height: where the table names none, it is the canvas's `line-height: normal`, which for Inter and
+Inter Tight is the fonts' own ascent + descent, **1.21** of the size. The canvas sets its own only on
+hero figures, auth titles and wrapping paragraphs. A text line is never shorter than the font itself,
+so a one-line figure set tighter than 1.21 (`display*`) takes `Modifier.figureLine(style)`: the box is the
+style's line height, as in CSS, and the glyphs overhang it centred. Skeleton text lines do the same.
+
 | Style          | Size / weight             | Use |
 |----------------|---------------------------|-----|
 | `displayLarge` | Inter Tight 40 / 600, letter-spacing −0.03em, line height 1 | Hero figure on Today (*48 320 Kč*) |
@@ -69,8 +75,10 @@ Treat accent as a single token so it can be switched.
 | `figure`       | Inter Tight 22 / 600      | Stat tile values (*18:40*, *3 940*) |
 | `headline`     | Inter 17 / 600            | Detail screen titles, card titles |
 | `bodyLarge`    | Inter 16 / 400, line height 1.5 | Lead paragraph and input text on sign-in |
-| `body`         | Inter 15 / 400–500        | Rows, chat text (line height 1.4–1.5); section titles 15 / 600 |
+| `body`         | Inter 15 / 400–500        | Rows and single-line text; section titles 15 / 600 |
+| `paragraph`    | Inter 15 / 400, line height 1.5 | Text that wraps: sign-in supporting text, messages, chat text |
 | `bodySmall`    | Inter 13–14 / 400–500     | Secondary rows, buttons in chips |
+| `note`         | Inter 13 / 400, line height 1.45 | Callouts and hints that wrap |
 | `caption`      | Inter 12 / 400            | Meta lines |
 | `overline`     | Inter 11 / 600–700, letter-spacing 0.08em, UPPERCASE | Section labels (*PAID SO FAR*, *TONIGHT'S BRIEFING*) |
 | `tabLabel`     | Inter 11 / 500 (active 600) | Tab bar |
@@ -89,7 +97,7 @@ Treat accent as a single token so it can be switched.
   (`OneMindTheme.spacing.screenTop`, `screenBottom`, `blockGap`, `textGap`, `topBarHeight`).
 - Radius: cards **16**, inner panels **14**, buttons and inputs **12**, chips **10**, small tags
   **6–8**, checkboxes **7**, table tiles **10**, heat cells **5**.
-- Card: `surface` + 1 px `border`, no shadow.
+- Card: `surface` + 1 px `border`, no shadow. As in CSS, the border sits outside the padding: content starts 1 + padding from the edge (21 for a 20-padded card), and bordered pills and buttons add the 1 to their side padding.
 - Leading icon box in a list row (*Possible loss* on Today): **32** square, radius 8, icon **18**
   (`OneMindTheme.spacing.iconBoxSize`, `iconBoxIconSize`).
 - Rows: min height 44–68 dp, separated by 1 px `divider`; the last row has no divider. Link rows on
@@ -118,7 +126,7 @@ Treat accent as a single token so it can be switched.
 | **Tab bar** | 5 items in the design, **4 in the first release** (no Assistant, `MVP_SCOPE.md`), icon 22 + label 11. Active: `textPrimary` + 28×3 accent bar on the top edge. White background, top border. Bottom inset for home indicator. |
 | **Top bar (detail)** | 56 high, back button 44×44 (icon arrow), title 17/600 + subtitle 12. |
 | **Segmented tabs** | Text tabs with 2 px accent underline on selection (*Hour/Day/Week/Month*, *Now/This week*, *Order plan/Idle stock/Count*). |
-| **Chips (filter)** | 36 high, radius 10, touch target at least 48 × 48 (`minimumInteractiveComponentSize`). Selected: `textPrimary` bg + white text. Unselected: white + `borderStrong`. |
+| **Chips (filter)** | 36 high, radius 10, touch target at least 48 × 48 (`minimumInteractiveComponentSize`); a chip row uses `Modifier.filterChipRow()` so it is laid out 36 high and the targets overhang it. Selected: `textPrimary` bg + white text. Unselected: white + `borderStrong`. |
 | **Primary button** | 52 high (CTA) or 48, radius 12, accent bg. Disabled: `#E2E2DE`/`#E7E7E3` bg + secondary text. A dark (`textPrimary`) variant is used for final approve actions. |
 | **Outline button** | White, `borderStrong` border, radius 10–12. |
 | **Stepper** | − value + with 44 targets; used in S1 and S3. |

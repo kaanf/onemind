@@ -91,7 +91,7 @@ fun StaffScreen(
                     is StaffContent.Failed -> {
                         Text(
                             text = content.message.asString(),
-                            style = OneMindTheme.typography.body,
+                            style = OneMindTheme.typography.paragraph,
                             color = OneMindTheme.colors.negativeText,
                         )
                         OutlineButton(text = stringResource(Res.string.staff_retry), onClick = { onAction(StaffAction.Refresh) })
@@ -226,7 +226,7 @@ private fun StaffList(rows: List<StaffRow>) {
                         trailingValue = row.sales,
                         trailingMeta = row.tips,
                         showDivider = index < rows.lastIndex,
-                        minHeight = OneMindTheme.spacing.rowHeightTall,
+                        minHeight = OneMindTheme.spacing.rowHeightPerson,
                     )
                 }
             }

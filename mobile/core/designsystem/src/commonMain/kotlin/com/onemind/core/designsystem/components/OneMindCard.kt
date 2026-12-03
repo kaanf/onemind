@@ -30,6 +30,8 @@ fun OneMindCard(
                 .clip(shape)
                 .background(OneMindTheme.colors.surface, shape)
                 .border(OneMindTheme.spacing.borderWidth, OneMindTheme.colors.border, shape)
+                // CSS draws the border outside the padding: content starts 1 + padding from the edge.
+                .padding(OneMindTheme.spacing.borderWidth)
                 .padding(contentPadding),
         content = content,
     )

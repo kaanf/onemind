@@ -133,7 +133,7 @@ private fun SkeletonTextLine(
     Box(modifier = modifier) {
         // An empty line of the same style is measured exactly like the loaded text (font metrics, line
         // height), so the slot is as tall as the value will be, to the pixel.
-        Text(text = "", style = style, maxLines = 1)
+        Text(text = "", style = style, maxLines = 1, modifier = Modifier.figureLine(style))
         Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.matchParentSize()) {
             OneMindSkeleton(modifier = Modifier.fillMaxWidth().fillMaxHeight(TEXT_BLOCK_FRACTION))
         }

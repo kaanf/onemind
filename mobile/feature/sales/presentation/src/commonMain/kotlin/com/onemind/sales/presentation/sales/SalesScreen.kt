@@ -53,6 +53,7 @@ import com.onemind.core.designsystem.components.PlaceholderScreen
 import com.onemind.core.designsystem.components.SegmentedTabs
 import com.onemind.core.designsystem.components.StatTile
 import com.onemind.core.designsystem.components.WarningCard
+import com.onemind.core.designsystem.components.figureLine
 import com.onemind.core.designsystem.icons.OneMindIcons
 import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.core.presentation.util.UiText
@@ -164,7 +165,7 @@ fun SalesScreen(
                     is SalesContent.Failed -> {
                         Text(
                             text = content.message.asString(),
-                            style = OneMindTheme.typography.body,
+                            style = OneMindTheme.typography.paragraph,
                             color = OneMindTheme.colors.negativeText,
                         )
                         OutlineButton(text = stringResource(Res.string.sales_retry), onClick = { onAction(SalesAction.Refresh) })
@@ -257,13 +258,14 @@ private fun Header(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .heightIn(min = spacing.minTouchTarget)
+                        // Canvas: 40 high. Compose still widens a touch on it to the 48 minimum target.
+                        .heightIn(min = spacing.minTouchTarget - spacing.tileGap / 2)
                         .clip(shape)
                         .clickable(enabled = canChooseDate, onClick = onChooseDate)
                         .semantics { contentDescription = chooseDateDescription }
                         .background(colors.surface, shape)
                         .border(spacing.borderWidth, colors.borderStrong, shape)
-                        .padding(horizontal = spacing.rowGap),
+                        .padding(horizontal = spacing.rowGap + spacing.borderWidth),
             ) {
                 Icon(
                     imageVector = OneMindIcons.Calendar,
@@ -341,7 +343,7 @@ private fun RevenueCard(sales: SalesUi) {
                 OneMindLoadingSlot(
                     value = sales.revenue ?: empty.takeUnless { loading },
                     skeleton = { OneMindSkeletonText(type.display, width = SKELETON_HERO) },
-                ) { Text(text = it, style = type.display, color = colors.textPrimary) }
+                ) { Text(text = it, style = type.display, color = colors.textPrimary, modifier = Modifier.figureLine(type.display)) }
                 if (loading) {
                     OneMindSkeletonText(
                         type.caption,

@@ -43,6 +43,8 @@ import com.onemind.core.designsystem.components.BarChart
 import com.onemind.core.designsystem.components.DeltaBadge
 import com.onemind.core.designsystem.components.OneMindCard
 import com.onemind.core.designsystem.components.OneMindFilterChip
+import com.onemind.core.designsystem.components.figureLine
+import com.onemind.core.designsystem.components.filterChipRow
 import com.onemind.core.designsystem.theme.OneMindMotion
 import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.core.presentation.util.UiText
@@ -231,6 +233,7 @@ private fun Chips(
         horizontalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.textGap),
         modifier =
             Modifier
+                .filterChipRow()
                 .bleed(gutter)
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = gutter),
@@ -275,6 +278,7 @@ private fun Chart(
                         text = stringResource(Res.string.sales_products_sold, product.sold),
                         style = type.displaySmall,
                         color = colors.textPrimary,
+                        modifier = Modifier.figureLine(type.displaySmall),
                     )
                 }
                 product.peakHour?.let {

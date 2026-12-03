@@ -81,6 +81,7 @@ private fun CalloutCard(
                 .background(background, shape)
                 .then(if (border != null) Modifier.border(OneMindTheme.spacing.borderWidth, border, shape) else Modifier)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .then(if (border != null) Modifier.padding(OneMindTheme.spacing.borderWidth) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.padding(top = 1.dp).size(18.dp))
@@ -91,7 +92,7 @@ private fun CalloutCard(
                     append(" ")
                     append(body)
                 },
-            style = OneMindTheme.typography.bodySmall.copy(lineHeight = OneMindTheme.typography.body.lineHeight),
+            style = OneMindTheme.typography.note,
             color = OneMindTheme.colors.textPrimary,
             modifier = Modifier.weight(1f),
         )
