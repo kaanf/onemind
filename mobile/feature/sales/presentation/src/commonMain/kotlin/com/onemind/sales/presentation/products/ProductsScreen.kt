@@ -43,7 +43,6 @@ import com.onemind.core.designsystem.components.BarChart
 import com.onemind.core.designsystem.components.DeltaBadge
 import com.onemind.core.designsystem.components.OneMindCard
 import com.onemind.core.designsystem.components.OneMindFilterChip
-import com.onemind.core.designsystem.theme.OneMindMotion
 import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.core.presentation.util.UiText
 import com.onemind.sales.presentation.detail.DetailLazyScaffold
@@ -175,12 +174,6 @@ private fun LazyListScope.readyItems(
                 first = index == 0,
                 last = index == rows.lastIndex,
                 onSelect = { onAction(ProductsAction.SelectProduct(it)) },
-                modifier =
-                    Modifier.animateItem(
-                        fadeInSpec = OneMindMotion.medium(),
-                        placementSpec = null,
-                        fadeOutSpec = OneMindMotion.medium(),
-                    ),
             )
         }
     }
@@ -195,17 +188,14 @@ private fun LazyListScope.readyItems(
     }
 }
 
-/** A block of the screen with the gap after it; fades in place when it replaces another (skeleton → content). */
+/** A block of the screen with the gap after it. */
 private fun LazyListScope.section(
     key: String,
     content: @Composable () -> Unit,
 ) {
     item(key = key, contentType = key) {
         Box(
-            modifier =
-                Modifier
-                    .animateItem(fadeInSpec = OneMindMotion.medium(), placementSpec = null, fadeOutSpec = OneMindMotion.medium())
-                    .padding(bottom = OneMindTheme.spacing.sectionGapTight),
+            modifier = Modifier.padding(bottom = OneMindTheme.spacing.sectionGapTight),
         ) { content() }
     }
 }

@@ -1,6 +1,5 @@
 package com.onemind.core.designsystem.components
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -148,8 +147,8 @@ private val SHIMMER_BAND = 120.dp
 private const val TEXT_BLOCK_FRACTION = 0.7f
 
 /**
- * A value slot that shows [skeleton] until [value] arrives, then crossfades to [content] in place
- * (medium duration). The slot keeps its size, and numbers are never animated through invented values.
+ * A value slot that shows [skeleton] until [value] arrives, then [content] in its place (no animation).
+ * Numbers are never animated through invented values.
  */
 @Composable
 fun <T : Any> OneMindLoadingSlot(
@@ -158,7 +157,7 @@ fun <T : Any> OneMindLoadingSlot(
     modifier: Modifier = Modifier,
     content: @Composable (T) -> Unit,
 ) {
-    Crossfade(targetState = value, animationSpec = OneMindMotion.medium(), modifier = modifier, label = "loadingSlot") { current ->
-        if (current == null) skeleton() else content(current)
+    Box(modifier = modifier) {
+        if (value == null) skeleton() else content(value)
     }
 }
