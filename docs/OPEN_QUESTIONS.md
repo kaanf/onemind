@@ -16,8 +16,7 @@ reference the question ID in a code comment / PR. When a question is answered, m
 | P8 | Pricing / subscription and paywall? (affects onboarding) |
 | P9 | "Review and send to suppliers": how is the order sent (email, PDF share, supplier portal)? |
 | P10 | Supplier data (deadlines, delivery days, case sizes, prices): who enters it and where? |
-| P13 | Narrow the first release to read-only dashboards (stock, receipts and counts later) to make the Storyous pitch cleaner? See `product/STORYOUS_PARTNERSHIP.md`. |
-| P14 | Stock: our own system with Storyous read-only (current plan), and how to position it against Storyous Inventory. |
+| P14 | How to position our stock module against Storyous Inventory in the partnership pitch (P15). The system itself is decided (R31). |
 | P15 | Storyous partnership outcome (owner is handling it): access model, extra data (open bills, voids, attendance), terms. Until then the app runs on mock POS data (owner, 2026-11-21). |
 | P12 | Can the table layout be edited in the app, or only taken from the POS? |
 | P16 | A venue disabled (or `hidden`, not mapped yet) in Storyous: should its owner still see its history (sales, later stock) read-only, and should *All venues* include it? Today `VenueAccess` answers 404 for a `DISABLED` venue, even for its owner (#30); relaxing it is a one-line change. Decide before phase 5. |
@@ -83,3 +82,4 @@ See [architecture/README.md#decisions-to-discuss](architecture/README.md#decisio
 | R28 | Data source of every figure (first release) | Storyous verified fields / our calculation / user input / unavailable, table in `product/MVP_SCOPE.md#data-sources-in-the-first-release`; mock emits verified fields only; unavailable Today cards shown as empty states; business-day cut-off is a per-venue setting | 2026-11-22 |
 | R29 | M13: in which period does a refund count (Storyous has no refund time)? | In the bill's own paid business day (owner, 2026-11-22) | 2026-11-22 |
 | R30 | M14: card/cash split without tips (Storyous gives tips per bill, payments include them) | Tips come off card payments first, then cash, then other; an accepted approximation for bills paid partly by card and partly in cash (owner, 2026-11-22) | 2026-11-22 |
+| R31 | P13 / P14: first release dashboards-only? Own stock system? | Stock is in the first release (no dashboards-only cut). It is our own system; Storyous stays read-only. Positioning against Storyous Inventory stays open as P14. First backend slice: locations + opening count. | 2026-12-03 |
