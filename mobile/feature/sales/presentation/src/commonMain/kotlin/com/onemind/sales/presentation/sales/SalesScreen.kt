@@ -164,7 +164,7 @@ fun SalesScreen(
                     is SalesContent.Failed -> {
                         Text(
                             text = content.message.asString(),
-                            style = OneMindTheme.typography.body,
+                            style = OneMindTheme.typography.paragraph,
                             color = OneMindTheme.colors.negativeText,
                         )
                         OutlineButton(text = stringResource(Res.string.sales_retry), onClick = { onAction(SalesAction.Refresh) })
@@ -257,13 +257,14 @@ private fun Header(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .heightIn(min = spacing.minTouchTarget)
+                        // Canvas: 40 high. Compose still widens a touch on it to the 48 minimum target.
+                        .heightIn(min = spacing.minTouchTarget - spacing.tileGap / 2)
                         .clip(shape)
                         .clickable(enabled = canChooseDate, onClick = onChooseDate)
                         .semantics { contentDescription = chooseDateDescription }
                         .background(colors.surface, shape)
                         .border(spacing.borderWidth, colors.borderStrong, shape)
-                        .padding(horizontal = spacing.rowGap),
+                        .padding(horizontal = spacing.rowGap + spacing.borderWidth),
             ) {
                 Icon(
                     imageVector = OneMindIcons.Calendar,

@@ -52,6 +52,8 @@ data class OneMindSpacing(
     /** Taller list rows (02c by type) and shorter link rows (02 *Products by hour*). */
     val rowHeightTall: Dp = 60.dp,
     val rowHeightLink: Dp = 54.dp,
+    /** Rows with a 40 avatar (03 Staff). */
+    val rowHeightPerson: Dp = 68.dp,
     /** Default list row height (02a item rows draw their own row at this height). */
     val listRowHeight: Dp = 56.dp,
     /** Card padding with a shorter top and bottom: 18 (02 *By payment*, 02a chart card), sides stay 20. */

@@ -51,7 +51,7 @@ fun UpdateScreen(
                 } else {
                     stringResource(Res.string.update_body)
                 },
-            style = OneMindTheme.typography.body,
+            style = OneMindTheme.typography.paragraph,
             color = colors.textSecondary,
         )
         Spacer(modifier = Modifier.weight(1f))

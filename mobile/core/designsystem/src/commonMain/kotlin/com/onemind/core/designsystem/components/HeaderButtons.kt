@@ -55,7 +55,7 @@ fun VenueButton(
                 .semantics(mergeDescendants = true) {
                     this.contentDescription = contentDescription
                     if (onClick != null) role = Role.Button
-                }.padding(horizontal = spacing.pillPadding),
+                }.padding(horizontal = spacing.pillPadding + spacing.borderWidth),
     ) {
         // Canvas: an 8 px green dot before the name.
         Box(modifier = Modifier.size(spacing.statusDot).background(colors.positive, CircleShape))

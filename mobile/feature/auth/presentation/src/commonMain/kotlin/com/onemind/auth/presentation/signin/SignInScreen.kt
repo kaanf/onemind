@@ -112,7 +112,8 @@ fun SignInScreen(
             )
             Text(
                 text = stringResource(Res.string.auth_footer),
-                style = OneMindTheme.typography.caption,
+                // Canvas: 12 with line height 1.5 (the footer wraps).
+                style = OneMindTheme.typography.caption.copy(lineHeight = OneMindTheme.typography.bodyLarge.lineHeight),
                 color = colors.textTertiary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),

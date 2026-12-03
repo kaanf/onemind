@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.onemind.core.designsystem.components.OneMindCard
 import com.onemind.core.designsystem.components.OneMindFilterChip
+import com.onemind.core.designsystem.components.filterChipRow
 import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.sales.presentation.detail.SkeletonBlock
 import com.onemind.sales.presentation.detail.SkeletonLine
@@ -116,7 +117,12 @@ private fun ChipsSkeleton() {
     Row(
         horizontalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.textGap),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.bleed(gutter).padding(horizontal = gutter).height(IntrinsicSize.Min),
+        modifier =
+            Modifier
+                .filterChipRow()
+                .bleed(gutter)
+                .padding(horizontal = gutter)
+                .height(IntrinsicSize.Min),
     ) {
         OneMindFilterChip(label = stringResource(Res.string.sales_products_all), selected = true, onClick = {})
         repeat(CHIPS) {

@@ -145,7 +145,7 @@ fun TodayScreen(
             Refreshable(state, onAction) {
                 HeaderRow(state.header, onAction)
                 ScreenTitle(title = title, dateLine = null)
-                Text(text = content.message.asString(), style = OneMindTheme.typography.body, color = OneMindTheme.colors.negativeText)
+                Text(text = content.message.asString(), style = OneMindTheme.typography.paragraph, color = OneMindTheme.colors.negativeText)
                 OutlineButton(text = stringResource(Res.string.today_retry), onClick = { onAction(TodayAction.Refresh) })
             }
         }
@@ -478,6 +478,7 @@ private fun FigureTile(
                 .fillMaxHeight()
                 .background(OneMindTheme.colors.surface, shape)
                 .border(OneMindTheme.spacing.borderWidth, OneMindTheme.colors.border, shape)
+                .padding(OneMindTheme.spacing.borderWidth)
                 .padding(horizontal = OneMindTheme.spacing.pillPadding, vertical = OneMindTheme.spacing.rowGap),
     ) {
         content()

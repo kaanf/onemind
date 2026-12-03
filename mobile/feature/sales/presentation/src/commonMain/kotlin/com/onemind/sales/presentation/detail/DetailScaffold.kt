@@ -129,7 +129,7 @@ internal fun DetailMessage(
     onRetry: (() -> Unit)? = null,
 ) {
     val colors = OneMindTheme.colors
-    Text(text = message, style = OneMindTheme.typography.body, color = if (isError) colors.negativeText else colors.textSecondary)
+    Text(text = message, style = OneMindTheme.typography.paragraph, color = if (isError) colors.negativeText else colors.textSecondary)
     onRetry?.let { OutlineButton(text = stringResource(Res.string.sales_detail_retry), onClick = it) }
 }
 
