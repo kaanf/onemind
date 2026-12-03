@@ -231,12 +231,15 @@ data behind `PosProvider`. Mock data is dev/demo only: never shown as a real ven
 - [x] Decide P13 / P14: stock is in the first release, our own system with Storyous read-only
       (owner, 2026-12-03, R31). First backend slice: locations + opening count. Stock work waits
       for the owner's go
-- [ ] Stock retention decision (rule 4 + GDPR) before stock adds its `OrganizationPurging` listener
-      (from the #53 review)
+- [x] Stock retention decision (rule 4 + GDPR): account deletion deletes the organization's stock
+      data; rule 4 holds while it exists (owner, 2026-12-03, R31)
 - [ ] `stock` schema + migrations; acceptance: the app DB role cannot DELETE/UPDATE stock history
-      tables (REVOKE or trigger), proven by a test
+      tables (REVOKE or trigger), proven by a test. Schema and `stock.location` (V015) done; the
+      history tables come with movements and counts
 - [ ] Purchase receipts: upload, ISDOC parsing, Claude Haiku 5.5 extraction, review, approve (ADR 0007)
-- [ ] Locations + transfers, on-demand counts (opening count), recipes (column-mapping import)
+- [ ] Locations + transfers, on-demand counts (opening count), recipes (column-mapping import).
+      Backend slices: locations (`/venues/{venueId}/locations`, this PR), stock items, counts with
+      the opening count; mobile `feature:stock` replaces the dev demo after them
 - [ ] Design system components for stock screens: Stepper, FractionPicker, ChecklistRow
 - [ ] Phase-end `REVIEW pr: audit`
 

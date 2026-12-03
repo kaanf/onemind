@@ -1,0 +1,48 @@
+post:
+  tags:
+    - Stock
+  operationId: archiveStockLocation
+  summary: Archive a stock location
+  description: |
+    Takes the location out of use; nothing is deleted (product rule 4). Owner only (P2). Once stock is
+    tracked, a location that still holds stock can't be archived until it is transferred out or
+    counted to zero.
+
+    Errors: `404 LOCATION_NOT_FOUND` (unknown or already archived); `409 VERSION_CONFLICT`;
+    `422 LOCATION_ROLE_IN_USE` for the receiving or sales location while other locations exist (move
+    the role first; `params.role` is `RECEIVING` or `SALES`). The venue's last location can be archived.
+  parameters:
+    - $ref: ../../components/parameters/VenueId.yaml
+    - name: locationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/VersionRequest.yaml
+  responses:
+    '200':
+      description: Archived; the body is the venue's remaining active locations.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/StockLocations.yaml
+    '400':
+      $ref: ../../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../../components/responses/NotFound.yaml
+    '409':
+      $ref: ../../components/responses/Conflict.yaml
+    '422':
+      $ref: ../../components/responses/UnprocessableEntity.yaml
+    '426':
+      $ref: ../../components/responses/UpgradeRequired.yaml

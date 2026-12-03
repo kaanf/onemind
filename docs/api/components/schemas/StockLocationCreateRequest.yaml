@@ -1,0 +1,22 @@
+type: object
+description: |
+  A new location. The venue's first location becomes both the receiving and the sales location,
+  whatever the flags say. Later, `true` moves that role here from the location that had it.
+required:
+  - name
+  - type
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 60
+    pattern: '.*\S.*'
+    description: Trimmed; unique among the venue's active locations, ignoring case.
+  type:
+    $ref: ./LocationType.yaml
+  isReceiving:
+    type: boolean
+    default: false
+  isSalesLocation:
+    type: boolean
+    default: false

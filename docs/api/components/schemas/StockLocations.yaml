@@ -1,0 +1,9 @@
+type: object
+description: A venue's active stock locations, oldest first. Empty while stock isn't set up (E04).
+required:
+  - locations
+properties:
+  locations:
+    type: array
+    items:
+      $ref: ./StockLocation.yaml

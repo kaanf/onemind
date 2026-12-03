@@ -1,0 +1,64 @@
+get:
+  tags:
+    - Stock
+  operationId: getStockLocations
+  summary: Stock locations of a venue
+  description: |
+    The venue's active locations (Stock tab, location list). Owner only until STAFF permissions are
+    decided (P2): `403 VENUE_ROLE_REQUIRED` for staff.
+  parameters:
+    - $ref: ../../components/parameters/VenueId.yaml
+  responses:
+    '200':
+      description: The active locations.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/StockLocations.yaml
+    '401':
+      $ref: ../../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../../components/responses/NotFound.yaml
+    '426':
+      $ref: ../../components/responses/UpgradeRequired.yaml
+post:
+  tags:
+    - Stock
+  operationId: createStockLocation
+  summary: Add a stock location
+  description: |
+    Adds a location (S1 location form, ES1 first location). Owner only (P2).
+
+    Errors: `409 LOCATION_NAME_TAKEN` when an active location already has the name (ignoring case).
+  parameters:
+    - $ref: ../../components/parameters/VenueId.yaml
+    - $ref: ../../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/StockLocationCreateRequest.yaml
+  responses:
+    '201':
+      description: Created; the body is the venue's locations after the change (a role may have moved).
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/StockLocations.yaml
+    '400':
+      $ref: ../../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../../components/responses/NotFound.yaml
+    '409':
+      $ref: ../../components/responses/Conflict.yaml
+    '422':
+      $ref: ../../components/responses/UnprocessableEntity.yaml
+    '426':
+      $ref: ../../components/responses/UpgradeRequired.yaml

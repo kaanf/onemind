@@ -48,14 +48,24 @@ Everything is a `StockMovement` (append-only). Counts reset the baseline with a
 
 - **Locations are user-defined inventories.** The owner creates, renames and archives them freely,
   with any name: *Bar*, *Back storage*, *Van*, even *Home* (stock the owner keeps at home).
-  A new venue starts with one location (named after the venue) so everything works before the
-  owner creates more.
+  A new venue has no location: the Stock tab shows *Not set up yet* (E04) until the owner adds the
+  first one (ES1).
+- Each location has a **type** (`BAR`, `STORAGE`, `VEHICLE`, `OTHER`). It is a label only: sales are
+  taken from the one sales location, whatever its type (owner decision 2026-12-03). Splitting sales
+  across several bars needs a rule the POS doesn't give us yet (per POS area or till), so it is later.
 - Each item's quantity is tracked **per location**; the venue total is the sum.
 - Exactly one location is the **receiving** default (where a receipt goes unless changed on S6,
   *Into Back storage · change*) and exactly one is the **sales** location (where recipe usage from
-  POS sales is deducted). They can be the same location.
+  POS sales is deducted). They can be the same location. The first location takes both roles.
+  Giving a role to another location moves it there (the form's *Main storage* switch); a role is
+  never dropped without a new holder (`422 RECEIVING_LOCATION_REQUIRED` / `SALES_LOCATION_REQUIRED`).
+- Archiving instead of deleting (product rule 4). The receiving or sales location can't be archived
+  while other locations exist (move the role first); the last location can.
 - Archiving a location with stock is blocked until its stock is transferred out or counted to zero.
-- Creating/editing locations is **not designed** (S4 only lists them): needs a simple form.
+- *Who can move stock in and out* (location form) waits for P2 (STAFF permissions). Until then every
+  stock endpoint is owner only.
+- Stock value needs a unit cost, which comes from approved invoices (M11). An item without a cost has
+  no value (shown as missing, never 0, rule 2) until its first invoice.
 - `ParLevel` per location × item. *Below par* = on hand at location < par.
 - **Transfer before ordering**: if a location is below par and another location has stock, suggest
   a transfer (pull list), not a purchase. Order only when the **venue total** is below the reorder
