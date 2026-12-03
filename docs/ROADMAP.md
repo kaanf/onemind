@@ -226,9 +226,11 @@ data behind `PosProvider`. Mock data is dev/demo only: never shown as a real ven
       entries on disk; retry it or fix the comment in `DataStoreScreenCache` (mobile)
 - [ ] Phase-end `REVIEW pr: audit`
 
-## Phase 6 — Stock (depends on P13/P14)
+## Phase 6 — Stock
 
-- [ ] Decide P13 (dashboards-only first release?) and P14 (stock positioning)
+- [x] Decide P13 / P14: stock is in the first release, our own system with Storyous read-only
+      (owner, 2026-12-03, R31). First backend slice: locations + opening count. Stock work waits
+      for the owner's go
 - [ ] Stock retention decision (rule 4 + GDPR) before stock adds its `OrganizationPurging` listener
       (from the #53 review)
 - [ ] `stock` schema + migrations; acceptance: the app DB role cannot DELETE/UPDATE stock history
