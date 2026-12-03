@@ -148,7 +148,7 @@ built from the canvas SVG paths); add new ones there rather than adding an icon 
 |-----------|------------|
 | Card | `OneMindCard`, `OneMindListCard` (for rows) |
 | Tab bar | `TabBar` + `TabBarItem` |
-| Top bar (detail) | `DetailTopBar` |
+| Top bar | One bar in three variants (canvas *TopBar component*, *App shell architecture*): `RootTopBar` (tab screens: venue button, at most one `TopBarAction`, account button; title 28 Inter Tight + optional subtitle 13 below; padding 12/20/4, 10 between the rows), `DetailTopBar` (pushed screens: 60 high, 44 back button, title 17/600, read-only line *venue · subtitle* 12, optional action), `ModalTopBar` (forms: *Cancel* · title 16/600 · *Save* 700, accent links, Save `textSecondary` while disabled, white strip with a bottom border; no tab bar). `TopBarAction` is `Text` (40 high, radius `chip`, `borderStrong`, 16 icon + 13/600) or `Icon` (44, accent icon, label as content description); one per bar. The venue and account come from `LocalTopBarShell`, which the app shell (`composeApp/shell/AppShell`) provides; screens never pass them. No collapsing large title yet. |
 | Segmented tabs | `SegmentedTabs` |
 | Chips (filter) | `OneMindFilterChip` |
 | Primary / outline button | `PrimaryButton` (`Accent`, `Dark`), `OutlineButton` |
@@ -165,9 +165,9 @@ built from the canvas SVG paths); add new ones there rather than adding an icon 
 | Text field | `OneMindTextField` |
 | Inline error | `InlineError` (`negativeText`, 13, announced when it appears) |
 | Brand mark | `BrandMark` (glass on a dark 36 box + wordmark, A1) |
-| Venue button | `VenueButton` (white pill, 44 high, `borderStrong`, green status dot, name 14/600, side padding `pillPadding` 14; chevron `chevronSize` 12 with a click or `showChevron`) |
+| Venue button | `VenueButton` (white pill, 44 high, `borderStrong`, status dot 8: green open / `iconMuted` closed, none while the status is unknown, which is always for now: the API has no open status, name 14/600, side padding `pillPadding` 14; chevron `chevronSize` 12 with a click or `showChevron`) |
 | Account button | `AccountButton` (initials 14/600 in a dark 44 circle, `onAccent` text; a person glyph `OneMindIcons.Account` when the user has no name) |
-| Placeholder screen (temporary, not in the design) | `PlaceholderScreen`: tab title + one line, for tabs whose screen is not built yet |
+| Placeholder screen (temporary, not in the design) | `PlaceholderScreen`: the tab's `RootTopBar` + one line, for tabs whose screen is not built yet or that have no venue |
 
 Not built yet: **Stepper**, **Fraction picker**, **Checklist row** (with the stock screens, phase 6) and
 **Chat bubble**, **Composer** (assistant, out of the first release).

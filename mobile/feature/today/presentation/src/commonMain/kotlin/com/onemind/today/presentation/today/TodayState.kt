@@ -1,6 +1,5 @@
 package com.onemind.today.presentation.today
 
-import com.onemind.core.domain.venue.VenueScope
 import com.onemind.core.presentation.util.UiText
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -9,33 +8,8 @@ data class TodayState(
     val content: TodayContent = TodayContent.Loading,
     /** A pull-to-refresh request is running. */
     val isRefreshing: Boolean = false,
-    val header: TodayHeader = TodayHeader(),
-    val venueSwitcherOpen: Boolean = false,
 ) {
     val canRefresh: Boolean get() = content is TodayContent.Ready || content is TodayContent.Failed
-}
-
-/** The row above the date: the scope's name (switcher button) and the account initials. */
-data class TodayHeader(
-    /** `null` while the venue list loads: the button isn't drawn. */
-    val scopeName: ScopeName? = null,
-    /** From `GET /me`; `null` hides the account button (no invented initials, rule 2). */
-    val initials: String? = null,
-    val venueOptions: List<VenueOption> = emptyList(),
-)
-
-data class VenueOption(
-    val scope: VenueScope,
-    val name: ScopeName,
-    val selected: Boolean,
-)
-
-sealed interface ScopeName {
-    data class Venue(
-        val name: String,
-    ) : ScopeName
-
-    data object AllVenues : ScopeName
 }
 
 sealed interface TodayContent {
@@ -86,14 +60,6 @@ sealed interface CachedDay {
 }
 
 sealed interface TodayAction {
-    data object OpenVenueSwitcher : TodayAction
-
-    data object DismissVenueSwitcher : TodayAction
-
-    data class SelectVenue(
-        val scope: VenueScope,
-    ) : TodayAction
-
     /** Pull-to-refresh or *Try again*: poll now instead of waiting for the next tick. */
     data object Refresh : TodayAction
 }

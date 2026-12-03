@@ -1,4 +1,4 @@
-package com.onemind.today.presentation.today
+package com.onemind.composeapp.shell
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,14 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.onemind.composeapp.generated.resources.Res
+import com.onemind.composeapp.generated.resources.shell_all_venues
+import com.onemind.composeapp.generated.resources.shell_switcher_close
+import com.onemind.composeapp.generated.resources.shell_switcher_hint
+import com.onemind.composeapp.generated.resources.shell_switcher_title
 import com.onemind.core.designsystem.components.OutlineButton
 import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.core.domain.venue.VenueScope
-import com.onemind.today.presentation.generated.resources.Res
-import com.onemind.today.presentation.generated.resources.today_all_venues
-import com.onemind.today.presentation.generated.resources.today_switcher_close
-import com.onemind.today.presentation.generated.resources.today_switcher_hint
-import com.onemind.today.presentation.generated.resources.today_switcher_title
 import org.jetbrains.compose.resources.stringResource
 
 /** P7 interim sheet: existing tokens and controls, isolated until the final canvas design exists. */
@@ -51,13 +51,13 @@ internal fun VenueSwitcherSheet(
             modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.screenHorizontal).padding(bottom = spacing.cardPadding),
         ) {
             Text(
-                text = stringResource(Res.string.today_switcher_title),
+                text = stringResource(Res.string.shell_switcher_title),
                 style = OneMindTheme.typography.headline,
                 modifier = Modifier.semantics { heading() },
             )
             if (options.any { it.scope == VenueScope.All }) {
                 Text(
-                    text = stringResource(Res.string.today_switcher_hint),
+                    text = stringResource(Res.string.shell_switcher_hint),
                     style = OneMindTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
@@ -87,7 +87,7 @@ internal fun VenueSwitcherSheet(
                         Text(
                             text =
                                 when (val name = option.name) {
-                                    ScopeName.AllVenues -> stringResource(Res.string.today_all_venues)
+                                    ScopeName.AllVenues -> stringResource(Res.string.shell_all_venues)
                                     is ScopeName.Venue -> name.name
                                 },
                             style = OneMindTheme.typography.body,
@@ -96,7 +96,7 @@ internal fun VenueSwitcherSheet(
                     }
                 }
             }
-            OutlineButton(text = stringResource(Res.string.today_switcher_close), onClick = onDismiss)
+            OutlineButton(text = stringResource(Res.string.shell_switcher_close), onClick = onDismiss)
         }
     }
 }

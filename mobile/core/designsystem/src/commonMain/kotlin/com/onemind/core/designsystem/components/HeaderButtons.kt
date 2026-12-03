@@ -27,16 +27,17 @@ import com.onemind.core.designsystem.icons.OneMindIcons
 import com.onemind.core.designsystem.theme.OneMindTheme
 
 /**
- * The venue button at the top of the tabs (*Main bar ▾*): a white pill, 44 high, `borderStrong`, a green
- * status dot. Without [onClick] (the switcher sheet isn't built yet) it has no click; [showChevron] draws
- * the canvas's chevron anyway.
- * [contentDescription] is what a screen reader says (*Venue: Main bar*).
+ * The venue button of [RootTopBar] (*● Main bar ▾*): a white pill, 44 high, `borderStrong`. The status dot
+ * is green while the venue is [open], grey when closed, and not drawn while [open] is unknown (`null`: no
+ * open status from the API yet, so no invented state, rule 2). Without [onClick] (one venue) it has no
+ * click; [showChevron] draws the chevron anyway. [contentDescription] is what a screen reader says.
  */
 @Composable
 fun VenueButton(
     name: String,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    open: Boolean? = null,
     onClick: (() -> Unit)? = null,
     showChevron: Boolean = onClick != null,
 ) {
@@ -57,8 +58,7 @@ fun VenueButton(
                     if (onClick != null) role = Role.Button
                 }.padding(horizontal = spacing.pillPadding),
     ) {
-        // Canvas: an 8 px green dot before the name.
-        Box(modifier = Modifier.size(spacing.statusDot).background(colors.positive, CircleShape))
+        open?.let { VenueStatusDot(it, spacing.statusDot) }
         Text(
             text = name,
             style = OneMindTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),

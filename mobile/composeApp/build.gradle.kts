@@ -25,6 +25,7 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.koin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

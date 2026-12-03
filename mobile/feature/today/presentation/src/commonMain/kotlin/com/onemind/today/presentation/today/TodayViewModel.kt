@@ -2,7 +2,6 @@ package com.onemind.today.presentation.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.onemind.core.domain.profile.ProfileRepository
 import com.onemind.core.domain.util.DataError
 import com.onemind.core.domain.util.Result
 import com.onemind.core.domain.venue.VenueList
@@ -54,33 +53,15 @@ class TodayViewModel(
     private val repository: TodayRepository,
     private val venueScope: VenueScopeRepository,
     private val venueRepository: VenueRepository,
-    profileRepository: ProfileRepository,
     private val clock: Clock,
     private val pollInterval: TodayPollInterval,
 ) : ViewModel() {
     private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
     private val refreshing = MutableStateFlow(false)
-    private val venueSwitcherOpen = MutableStateFlow(false)
 
     /** What Today shows for the selected scope and the venue list (`docs/product/SCREENS.md` 01). */
     private val target: Flow<Target> =
         combine(venueScope.selected, venueRepository.venues) { scope, list -> target(scope, list) }.distinctUntilChanged()
-
-    private val header: Flow<TodayHeader> =
-        combine(venueScope.selected, venueRepository.venues, profileRepository.profile) { scope, list, profile ->
-            val venues = (list as? VenueList.Loaded)?.venues.orEmpty()
-            val options =
-                buildList {
-                    if (venues.size > 1 || (venues.isNotEmpty() && scope == VenueScope.All)) {
-                        add(VenueOption(VenueScope.All, ScopeName.AllVenues, scope == VenueScope.All))
-                    }
-                    venues.forEach { venue ->
-                        val optionScope = VenueScope.Venue(venue.id)
-                        add(VenueOption(optionScope, ScopeName.Venue(venue.name), scope == optionScope))
-                    }
-                }
-            TodayHeader(scopeName = scope?.let { scopeName(it, list) }, initials = profile?.initials, venueOptions = options)
-        }
 
     private var latestTarget: Target = Target.Waiting
 
@@ -105,41 +86,12 @@ class TodayViewModel(
                 }
             },
             refreshing,
-            header,
-            venueSwitcherOpen,
-        ) { content, isRefreshing, header, switcherOpen ->
-            TodayState(content, isRefreshing, header, venueSwitcherOpen = switcherOpen && header.venueOptions.isNotEmpty())
+        ) { content, isRefreshing ->
+            TodayState(content, isRefreshing)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TodayState())
 
     fun onAction(action: TodayAction) {
         when (action) {
-            TodayAction.OpenVenueSwitcher -> {
-                if (state.value.header.venueOptions
-                        .isNotEmpty()
-                ) {
-                    venueSwitcherOpen.value = true
-                }
-            }
-
-            TodayAction.DismissVenueSwitcher -> {
-                venueSwitcherOpen.value = false
-            }
-
-            is TodayAction.SelectVenue -> {
-                // Validate against the current accessible list, not the list when the sheet opened.
-                val venues = (venueRepository.venues.value as? VenueList.Loaded)?.venues.orEmpty()
-                val valid =
-                    when (val scope = action.scope) {
-                        VenueScope.All -> venues.isNotEmpty()
-                        is VenueScope.Venue -> venues.any { it.id == scope.venueId }
-                    }
-                if (valid) {
-                    refreshing.value = false
-                    venueScope.select(action.scope)
-                    venueSwitcherOpen.value = false
-                }
-            }
-
             TodayAction.Refresh -> {
                 if (!state.value.canRefresh) return
                 refreshing.value = true
@@ -286,15 +238,6 @@ private fun target(
                 else -> Target.Venues(ids)
             }
         }
-    }
-
-private fun scopeName(
-    scope: VenueScope,
-    list: VenueList,
-): ScopeName? =
-    when (scope) {
-        VenueScope.All -> ScopeName.AllVenues
-        is VenueScope.Venue -> (list as? VenueList.Loaded)?.venues?.firstOrNull { it.id == scope.venueId }?.let { ScopeName.Venue(it.name) }
     }
 
 /** Today, a weekday within the last week, or the date. */

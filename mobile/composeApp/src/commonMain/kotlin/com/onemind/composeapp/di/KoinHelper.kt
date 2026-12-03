@@ -21,6 +21,7 @@ val appModules: List<Module>
     get() =
         listOf(
             platformModule,
+            appShellModule,
             coreDataModule,
             authDataModule,
             authPresentationModule,

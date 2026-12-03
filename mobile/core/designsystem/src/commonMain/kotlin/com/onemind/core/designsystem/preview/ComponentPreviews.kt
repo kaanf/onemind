@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.onemind.core.designsystem.components.AvatarInitials
@@ -21,6 +22,8 @@ import com.onemind.core.designsystem.components.Heatmap
 import com.onemind.core.designsystem.components.HeatmapRow
 import com.onemind.core.designsystem.components.HintCard
 import com.onemind.core.designsystem.components.ListRow
+import com.onemind.core.designsystem.components.LocalTopBarShell
+import com.onemind.core.designsystem.components.ModalTopBar
 import com.onemind.core.designsystem.components.OneMindCard
 import com.onemind.core.designsystem.components.OneMindFilterChip
 import com.onemind.core.designsystem.components.OneMindListCard
@@ -32,12 +35,17 @@ import com.onemind.core.designsystem.components.PrimaryButton
 import com.onemind.core.designsystem.components.PrimaryButtonStyle
 import com.onemind.core.designsystem.components.ProgressRow
 import com.onemind.core.designsystem.components.ProgressStatus
+import com.onemind.core.designsystem.components.RootTopBar
 import com.onemind.core.designsystem.components.SegmentedTabs
 import com.onemind.core.designsystem.components.StatTile
 import com.onemind.core.designsystem.components.StatTileStyle
 import com.onemind.core.designsystem.components.TabBar
 import com.onemind.core.designsystem.components.TabBarItem
 import com.onemind.core.designsystem.components.TileTone
+import com.onemind.core.designsystem.components.TopBarAccount
+import com.onemind.core.designsystem.components.TopBarAction
+import com.onemind.core.designsystem.components.TopBarShell
+import com.onemind.core.designsystem.components.TopBarVenue
 import com.onemind.core.designsystem.components.WarningCard
 import com.onemind.core.designsystem.icons.OneMindIcons
 import com.onemind.core.designsystem.theme.OneMindTheme
@@ -51,6 +59,28 @@ private fun PreviewSurface(content: @Composable () -> Unit) {
             modifier = Modifier.background(OneMindTheme.colors.background).padding(OneMindTheme.spacing.screenHorizontal),
             verticalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.sectionGap),
         ) { content() }
+    }
+}
+
+/** The three top bar variants with a shell, as the app shell provides it. */
+@Preview
+@Composable
+private fun TopBarPreview() {
+    val shell =
+        TopBarShell(
+            venue = TopBarVenue(name = "Main bar", switchDescription = "Venue: Main bar", onSwitch = {}),
+            venueLoading = false,
+            account = TopBarAccount(initials = "KF", contentDescription = "Account"),
+        )
+    CompositionLocalProvider(LocalTopBarShell provides shell) {
+        PreviewSurface {
+            RootTopBar(
+                title = "Sales",
+                action = TopBarAction(label = "2 to 8 Nov", onClick = {}, icon = OneMindIcons.Calendar),
+            )
+            DetailTopBar(title = "Products by hour", subtitle = "Thu, 5 Nov", onBack = {}, backContentDescription = "Back to Sales")
+            ModalTopBar(title = "New location", cancelLabel = "Cancel", onCancel = {}, saveLabel = "Save", onSave = {}, saveEnabled = false)
+        }
     }
 }
 
