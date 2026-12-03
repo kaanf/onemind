@@ -4,8 +4,6 @@ import app.cash.turbine.Event
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.onemind.core.domain.money.Currency
-import com.onemind.core.domain.profile.Profile
-import com.onemind.core.domain.profile.ProfileRepository
 import com.onemind.core.domain.util.DataError
 import com.onemind.core.domain.util.EmptyResult
 import com.onemind.core.domain.util.Result
@@ -92,14 +90,6 @@ class TodayViewModelTest {
         }
     }
 
-    private class FakeProfile(
-        initial: Profile? = null,
-    ) : ProfileRepository {
-        override val profile = MutableStateFlow(initial)
-
-        override suspend fun refresh() = Unit
-    }
-
     private val barA = Venue(VENUE_A, "Main bar", Currency.CZK, followed = true)
     private val barB = Venue(VENUE_B, "Garden", Currency.CZK, followed = false)
     private val bothVenues = VenueList.Loaded(listOf(barA, barB))
@@ -132,95 +122,26 @@ class TodayViewModelTest {
         repository: TodayRepository,
         scope: VenueScope? = VenueScope.Venue(VENUE_A),
         venues: VenueRepository = FakeVenues(bothVenues),
-        profile: ProfileRepository = FakeProfile(),
         pollInterval: TodayPollInterval = TodayPollInterval.Default,
         venueScope: VenueScopeRepository = FakeVenueScope(scope),
-    ) = TodayViewModel(repository, venueScope, venues, profile, clock(), pollInterval)
+    ) = TodayViewModel(repository, venueScope, venues, clock(), pollInterval)
 
     @Test
-    fun theSwitcherListsAccessibleVenuesIncludingUnfollowedAndSelectingOneReloadsItsFigures() =
+    fun selectingAnotherScopeReloadsItsFigures() =
         runTest(dispatcher) {
             val repository = FakeRepository()
             val scope = FakeVenueScope(VenueScope.All)
             val viewModel = viewModel(repository, venueScope = scope)
             viewModel.state.test {
                 runCurrent()
-                assertEquals(
-                    listOf(
-                        VenueOption(VenueScope.All, ScopeName.AllVenues, true),
-                        VenueOption(VenueScope.Venue(VENUE_A), ScopeName.Venue("Main bar"), false),
-                        VenueOption(VenueScope.Venue(VENUE_B), ScopeName.Venue("Garden"), false),
-                    ),
-                    expectMostRecentItem().header.venueOptions,
-                )
-                viewModel.onAction(TodayAction.OpenVenueSwitcher)
-                runCurrent()
-                assertTrue(expectMostRecentItem().venueSwitcherOpen)
+                expectMostRecentItem()
                 assertEquals(listOf(listOf(VENUE_A)), repository.calls)
 
-                viewModel.onAction(TodayAction.SelectVenue(VenueScope.Venue(VENUE_B)))
+                // The app shell's venue switcher changes the shared scope.
+                scope.select(VenueScope.Venue(VENUE_B))
                 runCurrent()
-                val selected = expectMostRecentItem()
-                assertEquals(false, selected.venueSwitcherOpen)
-                assertEquals(ScopeName.Venue("Garden"), selected.header.scopeName)
-                assertEquals(VenueScope.Venue(VENUE_B), scope.selected.value)
+                assertIs<TodayContent.Ready>(expectMostRecentItem().content)
                 assertEquals(listOf(listOf(VENUE_A), listOf(VENUE_B)), repository.calls)
-                assertTrue(
-                    selected.header.venueOptions
-                        .single { it.scope == VenueScope.Venue(VENUE_B) }
-                        .selected,
-                )
-
-                viewModel.onAction(TodayAction.OpenVenueSwitcher)
-                runCurrent()
-                viewModel.onAction(TodayAction.SelectVenue(VenueScope.All))
-                runCurrent()
-                assertEquals(ScopeName.AllVenues, expectMostRecentItem().header.scopeName)
-                assertEquals(listOf(VENUE_A), repository.calls.last())
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun dismissingTheSwitcherDoesNotChangeScopeOrReload() =
-        runTest(dispatcher) {
-            val repository = FakeRepository()
-            val scope = FakeVenueScope(VenueScope.Venue(VENUE_A))
-            val viewModel = viewModel(repository, venueScope = scope)
-            viewModel.state.test {
-                runCurrent()
-                expectMostRecentItem()
-                viewModel.onAction(TodayAction.OpenVenueSwitcher)
-                runCurrent()
-                assertTrue(expectMostRecentItem().venueSwitcherOpen)
-                viewModel.onAction(TodayAction.DismissVenueSwitcher)
-                runCurrent()
-                assertEquals(false, expectMostRecentItem().venueSwitcherOpen)
-                assertEquals(VenueScope.Venue(VENUE_A), scope.selected.value)
-                assertEquals(1, repository.calls.size)
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun selectingAVenueRemovedWhileTheSheetWasOpenIsIgnored() =
-        runTest(dispatcher) {
-            val repository = FakeRepository()
-            val scope = FakeVenueScope(VenueScope.Venue(VENUE_A))
-            val venues = FakeVenues(bothVenues)
-            val viewModel = viewModel(repository, venueScope = scope, venues = venues)
-            viewModel.state.test {
-                runCurrent()
-                expectMostRecentItem()
-                viewModel.onAction(TodayAction.OpenVenueSwitcher)
-                runCurrent()
-                expectMostRecentItem()
-                venues.state.value = VenueList.Loaded(listOf(barA))
-                viewModel.onAction(TodayAction.SelectVenue(VenueScope.Venue(VENUE_B)))
-                runCurrent()
-                assertEquals(listOf(VenueScope.Venue(VENUE_A)), expectMostRecentItem().header.venueOptions.map { it.scope })
-                assertEquals(VenueScope.Venue(VENUE_A), scope.selected.value)
-                assertEquals(listOf(listOf(VENUE_A)), repository.calls)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -230,57 +151,15 @@ class TodayViewModelTest {
         runTest(dispatcher) {
             val repository = FakeRepository()
             repository.results += Result.Failure(DataError.Api(422, TodayErrorCodes.CURRENCIES_DIFFER, "Different currencies"))
-            val viewModel = viewModel(repository, scope = VenueScope.All)
+            val scope = FakeVenueScope(VenueScope.All)
+            val viewModel = viewModel(repository, venueScope = scope)
             viewModel.state.test {
                 runCurrent()
                 assertIs<TodayContent.Failed>(expectMostRecentItem().content)
-                viewModel.onAction(TodayAction.OpenVenueSwitcher)
-                runCurrent()
-                assertTrue(expectMostRecentItem().venueSwitcherOpen)
-                viewModel.onAction(TodayAction.SelectVenue(VenueScope.Venue(VENUE_B)))
+                scope.select(VenueScope.Venue(VENUE_B))
                 runCurrent()
                 assertIs<TodayContent.Ready>(expectMostRecentItem().content)
                 assertEquals(listOf(VENUE_B), repository.calls.last())
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun allVenuesRemainsMarkedWhenOnlyOneVenueIsLeft() =
-        runTest(dispatcher) {
-            val venues = FakeVenues(bothVenues)
-            val viewModel = viewModel(FakeRepository(), scope = VenueScope.All, venues = venues)
-            viewModel.state.test {
-                runCurrent()
-                expectMostRecentItem()
-                viewModel.onAction(TodayAction.OpenVenueSwitcher)
-                runCurrent()
-                expectMostRecentItem()
-                venues.state.value = VenueList.Loaded(listOf(barA))
-                runCurrent()
-                assertTrue(
-                    expectMostRecentItem()
-                        .header.venueOptions
-                        .single { it.scope == VenueScope.All }
-                        .selected,
-                )
-                viewModel.onAction(TodayAction.SelectVenue(VenueScope.All))
-                runCurrent()
-                assertEquals(false, expectMostRecentItem().venueSwitcherOpen)
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun aVenueListThatHasNotLoadedCannotOpenTheSwitcher() =
-        runTest(dispatcher) {
-            val viewModel = viewModel(FakeRepository(), venues = FakeVenues(VenueList.Loading))
-            viewModel.state.test {
-                runCurrent()
-                expectMostRecentItem()
-                viewModel.onAction(TodayAction.OpenVenueSwitcher)
-                runCurrent()
-                assertEquals(false, viewModel.state.value.venueSwitcherOpen)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -342,28 +221,6 @@ class TodayViewModelTest {
                 runCurrent()
                 assertEquals(1, venues.refreshes)
                 assertIs<TodayContent.Ready>(expectMostRecentItem().content)
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun theHeaderNamesTheScopeAndShowsTheInitials() =
-        runTest(dispatcher) {
-            val repository = FakeRepository()
-
-            viewModel(repository, profile = FakeProfile(Profile("Kaan Fırat"))).state.test {
-                runCurrent()
-                val header = expectMostRecentItem().header
-                assertEquals(ScopeName.Venue("Main bar"), header.scopeName)
-                assertEquals("KF", header.initials)
-                cancelAndIgnoreRemainingEvents()
-            }
-            viewModel(repository, scope = VenueScope.All, profile = FakeProfile(Profile(null))).state.test {
-                runCurrent()
-                val header = expectMostRecentItem().header
-                assertEquals(ScopeName.AllVenues, header.scopeName)
-                // No name given: no invented initials.
-                assertNull(header.initials)
                 cancelAndIgnoreRemainingEvents()
             }
         }

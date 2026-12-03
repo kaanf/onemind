@@ -12,6 +12,7 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.onemind.composeapp.shell.AppShell
 import com.onemind.core.designsystem.components.TabBar
 import com.onemind.core.designsystem.components.TabBarItem
 import com.onemind.core.designsystem.theme.OneMindTheme
@@ -22,7 +23,8 @@ import com.onemind.today.presentation.navigation.todayGraph
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Root of the signed-in app: one graph per tab and the tab bar. Cross-feature shortcuts (e.g. Today →
+ * Root of the signed-in app: the app shell (venue and account for every top bar), one graph per tab and
+ * the tab bar. Cross-feature shortcuts (e.g. Today →
  * Staff) are wired here as callbacks into the feature graphs when those screens exist.
  */
 @Composable
@@ -30,25 +32,27 @@ fun NavigationRoot(navController: NavHostController) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentTab = backStackEntry?.destination?.topLevelDestination()
 
-    Column(modifier = Modifier.fillMaxSize().background(OneMindTheme.colors.background)) {
-        OneMindNavHost(
-            navController = navController,
-            startDestination = TopLevelDestination.Today.graph,
-            modifier = Modifier.weight(1f),
-        ) {
-            todayGraph(onOpenLosses = { navController.navigate(SalesGraphRoutes.Losses()) })
-            salesGraph(navController)
-            staffGraph()
-            stockGraph()
-        }
+    AppShell {
+        Column(modifier = Modifier.fillMaxSize().background(OneMindTheme.colors.background)) {
+            OneMindNavHost(
+                navController = navController,
+                startDestination = TopLevelDestination.Today.graph,
+                modifier = Modifier.weight(1f),
+            ) {
+                todayGraph(onOpenLosses = { navController.navigate(SalesGraphRoutes.Losses()) })
+                salesGraph(navController)
+                staffGraph()
+                stockGraph()
+            }
 
-        if (currentTab != null) {
-            val tabs = TopLevelDestination.entries
-            TabBar(
-                items = tabs.map { TabBarItem(stringResource(it.label), it.icon) },
-                selectedIndex = currentTab.ordinal,
-                onSelect = { index -> navController.navigateToTab(tabs[index]) },
-            )
+            if (currentTab != null) {
+                val tabs = TopLevelDestination.entries
+                TabBar(
+                    items = tabs.map { TabBarItem(stringResource(it.label), it.icon) },
+                    selectedIndex = currentTab.ordinal,
+                    onSelect = { index -> navController.navigateToTab(tabs[index]) },
+                )
+            }
         }
     }
 }

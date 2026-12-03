@@ -50,8 +50,10 @@ import com.onemind.core.designsystem.components.OneMindSkeleton
 import com.onemind.core.designsystem.components.OneMindSkeletonText
 import com.onemind.core.designsystem.components.OutlineButton
 import com.onemind.core.designsystem.components.PlaceholderScreen
+import com.onemind.core.designsystem.components.RootTopBar
 import com.onemind.core.designsystem.components.SegmentedTabs
 import com.onemind.core.designsystem.components.StatTile
+import com.onemind.core.designsystem.components.TopBarAction
 import com.onemind.core.designsystem.components.WarningCard
 import com.onemind.core.designsystem.icons.OneMindIcons
 import com.onemind.core.designsystem.theme.OneMindTheme
@@ -133,15 +135,13 @@ fun SalesScreen(
         }
 
         else -> {
-            Refreshable(state, onAction) {
-                Header(
-                    title = title,
-                    range = (content as? SalesContent.Ready)?.sales?.range,
-                    canChooseDate = state.dateSelection.latestDay != null,
-                    onChooseDate = { onAction(SalesAction.OpenDatePicker) },
-                    onCurrentPeriod = { onAction(SalesAction.SelectDate(null)) },
-                    hasSelectedDate = state.dateSelection.date != null,
-                )
+            Refreshable(
+                state = state,
+                onAction = onAction,
+                title = title,
+                range = (content as? SalesContent.Ready)?.sales?.range,
+                loading = content == SalesContent.Loading,
+            ) {
                 PeriodTabs(state.period, onAction)
                 when (content) {
                     SalesContent.Loading -> {
@@ -183,95 +183,65 @@ fun SalesScreen(
     }
 }
 
+/**
+ * The shared top bar, then the pull-to-refresh content under it. The bar's action is the period's range
+ * (*📅 2 to 8 Nov*): it opens a day within the period (the backend resolves business-day boundaries).
+ * Without a range for a chosen day, *Current period* goes back to the current one.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Refreshable(
     state: SalesState,
     onAction: (SalesAction) -> Unit,
+    title: String,
+    range: SalesRange?,
+    loading: Boolean,
     content: @Composable () -> Unit,
 ) {
     val spacing = OneMindTheme.spacing
-    PullToRefreshBox(
-        isRefreshing = state.isRefreshing,
-        onRefresh = { onAction(SalesAction.Refresh) },
-        modifier = Modifier.fillMaxSize().background(OneMindTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars),
-    ) {
-        // Canvas AltSales: 20 at the top and sides, 14 between sections.
-        Column(
-            verticalArrangement = Arrangement.spacedBy(spacing.sectionGapTight),
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = spacing.screenHorizontal,
-                        end = spacing.screenHorizontal,
-                        top = spacing.cardPadding,
-                        bottom = spacing.rowGap,
-                    ),
-        ) {
-            content()
-        }
-    }
-}
+    val hasSelectedDate = state.dateSelection.date != null
+    val action =
+        when {
+            range != null -> {
+                TopBarAction(
+                    label = range.label(),
+                    onClick = { onAction(SalesAction.OpenDatePicker) },
+                    icon = OneMindIcons.Calendar,
+                    enabled = state.dateSelection.latestDay != null,
+                    contentDescription = stringResource(Res.string.sales_date_choose),
+                )
+            }
 
-/** Title on the left, the period's range in a pill on the right (*2 to 8 Nov*). */
-@Composable
-private fun Header(
-    title: String,
-    range: SalesRange?,
-    canChooseDate: Boolean,
-    onChooseDate: () -> Unit,
-    onCurrentPeriod: () -> Unit,
-    hasSelectedDate: Boolean,
-) {
-    val loading = LocalLoading.current
-    val colors = OneMindTheme.colors
-    val spacing = OneMindTheme.spacing
-    val chooseDateDescription = stringResource(Res.string.sales_date_choose)
-    // As high as the range pill, so the content below doesn't move when the pill appears.
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = spacing.minTouchTarget - spacing.tileGap / 2),
-    ) {
-        Text(
-            text = title,
-            style = OneMindTheme.typography.title,
-            color = colors.textPrimary,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (range == null && loading) {
-            OneMindSkeleton(
-                modifier = Modifier.size(SKELETON_PILL_WIDTH, spacing.minTouchTarget - spacing.tileGap / 2),
-                shape = RoundedCornerShape(OneMindTheme.radius.chip),
-            )
+            hasSelectedDate && !loading -> {
+                TopBarAction(label = stringResource(Res.string.sales_date_current), onClick = { onAction(SalesAction.SelectDate(null)) })
+            }
+
+            else -> {
+                null
+            }
         }
-        if (hasSelectedDate && range == null) {
-            OutlineButton(text = stringResource(Res.string.sales_date_current), onClick = onCurrentPeriod)
-        }
-        range?.let {
-            // Open a day within the selected period; the backend resolves business-day boundaries.
-            val shape = RoundedCornerShape(OneMindTheme.radius.chip)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.tileGap),
-                verticalAlignment = Alignment.CenterVertically,
+    Column(modifier = Modifier.fillMaxSize().background(OneMindTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
+        RootTopBar(title = title, action = action, actionLoading = range == null && loading)
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onAction(SalesAction.Refresh) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            // Canvas AltSales: 12 under the bar, 20 at the sides, 14 between sections.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(spacing.sectionGapTight),
                 modifier =
                     Modifier
-                        .heightIn(min = spacing.minTouchTarget)
-                        .clip(shape)
-                        .clickable(enabled = canChooseDate, onClick = onChooseDate)
-                        .semantics { contentDescription = chooseDateDescription }
-                        .background(colors.surface, shape)
-                        .border(spacing.borderWidth, colors.borderStrong, shape)
-                        .padding(horizontal = spacing.rowGap),
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = spacing.screenHorizontal,
+                            end = spacing.screenHorizontal,
+                            top = spacing.rowGap,
+                            bottom = spacing.rowGap,
+                        ),
             ) {
-                Icon(
-                    imageVector = OneMindIcons.Calendar,
-                    contentDescription = null,
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(spacing.chevronSize + spacing.listGap),
-                )
-                Text(text = it.label(), style = OneMindTheme.typography.label, color = colors.textPrimary)
+                content()
             }
         }
     }
@@ -664,7 +634,6 @@ private fun SalesStat(
     StatTile(label = label, value = value.takeUnless { LocalLoading.current }, modifier = modifier)
 }
 
-private val SKELETON_PILL_WIDTH = 120.dp
 private val SKELETON_HERO = 200.dp
 private val SKELETON_BADGE = 140.dp
 private val SKELETON_VALUE = 72.dp

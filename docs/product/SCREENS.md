@@ -110,8 +110,8 @@ In production the endpoints answer `404 FEATURE_UNAVAILABLE`, so this flow never
 
 Live overview of the current business day for the selected venue (or all venues).
 
-- Header: venue switcher button (*Main bar ▾*), account avatar (initials, e.g. *KF*), date and time
-  (*Friday, 6 November · 21:40*), title **Today**.
+- Header (root top bar): venue switcher button (*Main bar ▾*), account avatar (initials, e.g. *KF*),
+  title **Today** with the date and time under it (*Friday, 6 November · 21:40*).
 - **Revenue card**
   - *PAID SO FAR* `48 320 Kč`, delta *+12.4% vs last Friday*.
   - *Open tabs · 10 tables* `9 860 Kč`.
@@ -158,8 +158,8 @@ Live overview of the current business day for the selected venue (or all venues)
     currencies or business days gets `422 CURRENCIES_DIFFER` / `BUSINESS_DAYS_DIFFER`, shown as the
     existing "These venues can't be shown together. Choose one venue." The header's switcher remains
     available in this error state so the owner can choose one venue.
-  - Header: the venue button shows a green status dot and the scope's name (*Demo · Main bar*, or *All
-    venues*) with the canvas's chevron. It opens a bottom sheet listing accessible venues, including
+  - Header: the shared root top bar; the venue button shows the scope's name (*Demo · Main bar*, or
+    *All venues*) with the canvas's chevron, and no status dot until the API has an open status. It opens a bottom sheet listing accessible venues, including
     unfollowed ones; *All venues* is offered when there are multiple venues (or remains visible when
     already selected after the list shrinks to one) and keeps the followed-venue
     aggregation rule above. A radio indicator marks the current selection. Selecting a row closes the

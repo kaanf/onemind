@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.onemind.core.designsystem.components.AccountButton
 import com.onemind.core.designsystem.components.Bar
 import com.onemind.core.designsystem.components.BarChart
 import com.onemind.core.designsystem.components.DeltaBadge
@@ -52,9 +51,9 @@ import com.onemind.core.designsystem.components.OneMindSkeleton
 import com.onemind.core.designsystem.components.OneMindSkeletonText
 import com.onemind.core.designsystem.components.OutlineButton
 import com.onemind.core.designsystem.components.PlaceholderScreen
+import com.onemind.core.designsystem.components.RootTopBar
 import com.onemind.core.designsystem.components.StatTile
 import com.onemind.core.designsystem.components.StatTileStyle
-import com.onemind.core.designsystem.components.VenueButton
 import com.onemind.core.designsystem.components.WarningCard
 import com.onemind.core.designsystem.icons.OneMindIcons
 import com.onemind.core.designsystem.theme.OneMindColors
@@ -62,8 +61,6 @@ import com.onemind.core.designsystem.theme.OneMindTheme
 import com.onemind.core.presentation.util.UiText
 import com.onemind.today.domain.HourKind
 import com.onemind.today.presentation.generated.resources.Res
-import com.onemind.today.presentation.generated.resources.today_account_description
-import com.onemind.today.presentation.generated.resources.today_all_venues
 import com.onemind.today.presentation.generated.resources.today_cached
 import com.onemind.today.presentation.generated.resources.today_cached_offline
 import com.onemind.today.presentation.generated.resources.today_cached_unknown
@@ -89,7 +86,6 @@ import com.onemind.today.presentation.generated.resources.today_title
 import com.onemind.today.presentation.generated.resources.today_unavailable_description
 import com.onemind.today.presentation.generated.resources.today_updated_at
 import com.onemind.today.presentation.generated.resources.today_value_empty
-import com.onemind.today.presentation.generated.resources.today_venue_description
 import com.onemind.today.presentation.generated.resources.today_venues_syncing
 import com.onemind.today.presentation.generated.resources.today_vs_last_weekday
 import com.onemind.today.presentation.generated.resources.today_waiting_first_sync
@@ -113,25 +109,17 @@ fun TodayScreen(
     onOpenLosses: () -> Unit = {},
 ) {
     val title = stringResource(Res.string.today_title)
-    if (state.venueSwitcherOpen) {
-        VenueSwitcherSheet(
-            options = state.header.venueOptions,
-            onSelect = { onAction(TodayAction.SelectVenue(it)) },
-            onDismiss = { onAction(TodayAction.DismissVenueSwitcher) },
-        )
-    }
     when (val content = state.content) {
         TodayContent.Loading -> {
             // The loaded layout with skeleton value slots, so nothing moves when the figures arrive.
             val description = stringResource(Res.string.today_loading)
-            Refreshable(state, onAction) {
-                HeaderRow(state.header, onAction)
+            Refreshable(state, onAction, title = title, subtitle = null, subtitleLoading = true) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.sectionGap),
                     modifier = Modifier.semantics { contentDescription = description },
                 ) {
                     CompositionLocalProvider(LocalLoading provides true) {
-                        TodayContentColumn(title = title, today = LoadingToday, refreshError = null, cached = null, onOpenLosses = {})
+                        TodayContentColumn(today = LoadingToday, refreshError = null, cached = null, onOpenLosses = {})
                     }
                 }
             }
@@ -142,19 +130,15 @@ fun TodayScreen(
         }
 
         is TodayContent.Failed -> {
-            Refreshable(state, onAction) {
-                HeaderRow(state.header, onAction)
-                ScreenTitle(title = title, dateLine = null)
+            Refreshable(state, onAction, title = title, subtitle = null) {
                 Text(text = content.message.asString(), style = OneMindTheme.typography.body, color = OneMindTheme.colors.negativeText)
                 OutlineButton(text = stringResource(Res.string.today_retry), onClick = { onAction(TodayAction.Refresh) })
             }
         }
 
         is TodayContent.Ready -> {
-            Refreshable(state, onAction) {
-                HeaderRow(state.header, onAction)
+            Refreshable(state, onAction, title = title, subtitle = content.today.dateLine()) {
                 TodayContentColumn(
-                    title = title,
                     today = content.today,
                     refreshError = content.refreshError,
                     cached = content.cached,
@@ -165,35 +149,41 @@ fun TodayScreen(
     }
 }
 
+/** The shared top bar (venue, account, title, the date line), then the pull-to-refresh content under it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Refreshable(
     state: TodayState,
     onAction: (TodayAction) -> Unit,
+    title: String,
+    subtitle: String?,
+    subtitleLoading: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val spacing = OneMindTheme.spacing
-    PullToRefreshBox(
-        isRefreshing = state.isRefreshing,
-        onRefresh = { onAction(TodayAction.Refresh) },
-        modifier = Modifier.fillMaxSize().background(OneMindTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.screenHorizontal, vertical = spacing.rowGap),
+    Column(modifier = Modifier.fillMaxSize().background(OneMindTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
+        RootTopBar(title = title, subtitle = subtitle, subtitleLoading = subtitleLoading)
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onAction(TodayAction.Refresh) },
+            modifier = Modifier.fillMaxSize(),
         ) {
-            content()
+            Column(
+                verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = spacing.screenHorizontal, vertical = spacing.rowGap),
+            ) {
+                content()
+            }
         }
     }
 }
 
 @Composable
 private fun TodayContentColumn(
-    title: String,
     today: TodayUi,
     refreshError: UiText?,
     cached: CachedMarker?,
@@ -201,7 +191,6 @@ private fun TodayContentColumn(
 ) {
     val colors = OneMindTheme.colors
     val type = OneMindTheme.typography
-    ScreenTitle(title = title, dateLine = today.dateLine())
     if (refreshError != null) {
         Text(text = refreshError.asString(), style = type.caption, color = colors.negativeText)
     }
@@ -229,54 +218,6 @@ private fun TodayContentColumn(
         today.updatedAt?.let {
             Text(text = stringResource(Res.string.today_updated_at, it), style = type.caption, color = colors.textSecondary)
         }
-    }
-}
-
-/** Venue switcher and account initials; the account screen is still awaiting design (P7). */
-@Composable
-private fun HeaderRow(
-    header: TodayHeader,
-    onAction: (TodayAction) -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        // Until the venue list loads, a pill-sized skeleton keeps the header from shifting.
-        if (header.scopeName == null) {
-            OneMindSkeleton(
-                modifier = Modifier.size(SKELETON_PILL_WIDTH, OneMindTheme.spacing.minTouchTarget),
-                shape = CircleShape,
-            )
-        }
-        header.scopeName?.let { scope ->
-            val name =
-                when (scope) {
-                    is ScopeName.Venue -> scope.name
-                    ScopeName.AllVenues -> stringResource(Res.string.today_all_venues)
-                }
-            VenueButton(
-                name = name,
-                contentDescription = stringResource(Res.string.today_venue_description, name),
-                onClick = if (header.venueOptions.isNotEmpty()) ({ onAction(TodayAction.OpenVenueSwitcher) }) else null,
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        AccountButton(initials = header.initials, contentDescription = stringResource(Res.string.today_account_description))
-    }
-}
-
-@Composable
-private fun ScreenTitle(
-    title: String,
-    dateLine: String?,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(OneMindTheme.spacing.hairlineGap)) {
-        if (LocalLoading.current) OneMindSkeletonText(OneMindTheme.typography.bodySmall, width = SKELETON_DATE)
-        dateLine?.let { Text(text = it, style = OneMindTheme.typography.bodySmall, color = OneMindTheme.colors.textSecondary) }
-        Text(
-            text = title,
-            style = OneMindTheme.typography.title,
-            color = OneMindTheme.colors.textPrimary,
-            modifier = Modifier.semantics { heading() },
-        )
     }
 }
 
@@ -530,7 +471,7 @@ private fun Int.hourLabel(): String = toString().padStart(2, '0') + ":00"
 @Preview
 @Composable
 private fun TodayReadyPreview() {
-    OneMindTheme { TodayScreen(TodayState(TodayContent.Ready(TodayPreviewData.ready), header = TodayPreviewData.header), onAction = {}) }
+    OneMindTheme { TodayScreen(TodayState(TodayContent.Ready(TodayPreviewData.ready)), onAction = {}) }
 }
 
 @Preview
@@ -594,8 +535,6 @@ private fun LiveFigure(
     StatTile(label = label, value = value.takeUnless { LocalLoading.current }, style = StatTileStyle.Tile)
 }
 
-private val SKELETON_PILL_WIDTH = 130.dp
-private val SKELETON_DATE = 180.dp
 private val SKELETON_HERO = 200.dp
 private val SKELETON_BADGE = 140.dp
 private val SKELETON_VALUE = 72.dp

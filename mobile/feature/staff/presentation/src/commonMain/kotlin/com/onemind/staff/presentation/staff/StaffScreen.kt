@@ -32,6 +32,7 @@ import com.onemind.core.designsystem.components.OneMindCard
 import com.onemind.core.designsystem.components.OneMindListCard
 import com.onemind.core.designsystem.components.OutlineButton
 import com.onemind.core.designsystem.components.PlaceholderScreen
+import com.onemind.core.designsystem.components.RootTopBar
 import com.onemind.core.designsystem.components.StatTile
 import com.onemind.core.designsystem.components.StatTileStyle
 import com.onemind.core.designsystem.theme.OneMindTheme
@@ -77,8 +78,7 @@ fun StaffScreen(
         }
 
         else -> {
-            Refreshable(state, onAction) {
-                Header(title)
+            Refreshable(state, onAction, title) {
                 when (content) {
                     StaffContent.Loading -> {
                         // The loaded layout with skeleton values, so nothing moves when the figures arrive.
@@ -110,52 +110,40 @@ fun StaffScreen(
     }
 }
 
+/** The shared top bar (title, *Today · hours from POS sign-in*), then the pull-to-refresh content under it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Refreshable(
     state: StaffState,
     onAction: (StaffAction) -> Unit,
+    title: String,
     content: @Composable () -> Unit,
 ) {
     val spacing = OneMindTheme.spacing
-    PullToRefreshBox(
-        isRefreshing = state.isRefreshing,
-        onRefresh = { onAction(StaffAction.Refresh) },
-        modifier = Modifier.fillMaxSize().background(OneMindTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars),
-    ) {
-        // Canvas AltStaff: 20 at the top and sides, 16 between sections.
-        Column(
-            verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = spacing.screenHorizontal,
-                        end = spacing.screenHorizontal,
-                        top = spacing.cardPadding,
-                        bottom = spacing.rowGap,
-                    ),
+    Column(modifier = Modifier.fillMaxSize().background(OneMindTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
+        RootTopBar(title = title, subtitle = stringResource(Res.string.staff_subtitle))
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onAction(StaffAction.Refresh) },
+            modifier = Modifier.fillMaxSize(),
         ) {
-            content()
+            // Canvas AltStaff: 12 under the bar, 20 at the sides, 16 between sections.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = spacing.screenHorizontal,
+                            end = spacing.screenHorizontal,
+                            top = spacing.rowGap,
+                            bottom = spacing.rowGap,
+                        ),
+            ) {
+                content()
+            }
         }
-    }
-}
-
-@Composable
-private fun Header(title: String) {
-    Column {
-        Text(
-            text = title,
-            style = OneMindTheme.typography.title,
-            color = OneMindTheme.colors.textPrimary,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            text = stringResource(Res.string.staff_subtitle),
-            style = OneMindTheme.typography.bodySmall,
-            color = OneMindTheme.colors.textSecondary,
-        )
     }
 }
 
