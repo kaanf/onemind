@@ -117,7 +117,7 @@ to `web`. Allowed dependencies inside a module, and nothing else:
 | `common` | open | – | Shared kernel; every module may use every `common` package. `common` itself uses no business module. |
 | `account` | base | – | Users, venues and memberships. The others depend on it; it depends on none of them. |
 | `pos` | – | `account::api`, `account::events` | Registers the venues it discovers and checks venue access for sync status; deletes its data on `OrganizationPurging`. Uses no other business module. |
-| `reporting` | – | `account::api`, `account::events`, `pos::api`, `pos::events`, `stock::api`, `stock::events` | Venue access; deletes its rollups on `OrganizationPurging`; reads POS facts through the pos read API; refreshes rollups on `BillsSynced`; `possibleLoss` includes `stockCorrections` (METRICS), read through `stock::api` and refreshed on stock correction events. Without stock in the first release (P13) that part is an empty state, never 0. |
+| `reporting` | – | `account::api`, `account::events`, `pos::api`, `pos::events`, `stock::api`, `stock::events` | Venue access; deletes its rollups on `OrganizationPurging`; reads POS facts through the pos read API; refreshes rollups on `BillsSynced`; `possibleLoss` includes `stockCorrections` (METRICS), read through `stock::api` and refreshed on stock correction events. Until the `stock` module ships that part is an empty state, never 0. |
 | `stock` | – | `account::api`, `account::events`, `pos::api`, `pos::events` | Venue access; deletes its data on `OrganizationPurging`; sold items and the product catalog for usage and recipes; deducts usage on `BillsSynced`. |
 
 Every module also lists `common` in `allowedDependencies`: it is open, but an explicit list replaces

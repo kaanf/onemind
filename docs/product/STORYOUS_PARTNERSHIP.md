@@ -70,8 +70,9 @@ What Storyous gains:
 - Doesn't replace Premium Analytics' web panel; complements it on mobile. Option: revenue share,
   listing in their Integrations section.
 
-**Consider narrowing the first release to read-only dashboards** for the pitch: our stock module
-overlaps Storyous Inventory and makes the message "we replace your inventory". (Open question P13.)
+Our stock module overlaps Storyous Inventory and can sound like "we replace your inventory". The
+owner kept stock in the first release (R31, 2026-12-03); how to position it in the pitch is open
+question P14.
 
 ## Likely answers and our moves
 
