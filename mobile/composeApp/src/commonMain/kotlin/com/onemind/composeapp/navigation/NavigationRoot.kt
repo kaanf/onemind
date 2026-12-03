@@ -36,7 +36,7 @@ fun NavigationRoot(navController: NavHostController) {
             startDestination = TopLevelDestination.Today.graph,
             modifier = Modifier.weight(1f),
         ) {
-            todayGraph(onOpenLosses = { navController.navigate(SalesGraphRoutes.Losses) })
+            todayGraph(onOpenLosses = { navController.navigate(SalesGraphRoutes.Losses()) })
             salesGraph(navController)
             staffGraph()
             stockGraph()

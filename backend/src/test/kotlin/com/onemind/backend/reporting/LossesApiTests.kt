@@ -79,6 +79,79 @@ class LossesApiTests {
     private val shared by lazy { syncedOwner() }
 
     @Test
+    fun `an unreadable-only day is unavailable and keeps its warning with or without coverage`() {
+        val (owner, venue) = syncedOwner()
+        jdbc.update("delete from reporting.hourly_sales where venue_id = ? and business_day = '2026-11-19'", venue)
+        jdbc.update("delete from reporting.discount_daily where venue_id = ? and business_day = '2026-11-19'", venue)
+        jdbc.update(
+            "insert into pos.bill_quarantine (venue_id, external_id, reason, first_seen_at, last_attempt_at) " +
+                "values (?, 'unreadable-only', 'SUB_MINOR_AMOUNT', timestamptz '2026-11-20T20:40:00Z', timestamptz '2026-11-20T20:40:00Z')",
+            venue,
+        )
+        val response = get(owner, "period=DAY&date=2026-11-19", venue)
+        assertEquals("NO_DATA_YET", response["status"].asString())
+        assertEquals(1, response["dataGaps"]["quarantinedBillCount"].asInt())
+        jdbc.update("delete from reporting.rollup_state where venue_id = ?", venue)
+        val withoutCoverage = get(owner, "period=DAY&date=2026-11-19", venue)
+        assertEquals("NO_DATA_YET", withoutCoverage["status"].asString())
+        assertEquals(1, withoutCoverage["dataGaps"]["quarantinedBillCount"].asInt())
+    }
+
+    @Test
+    fun `a covered empty day retains real zero figures`() {
+        val (owner, venue) = syncedOwner()
+        jdbc.update("delete from reporting.hourly_sales where venue_id = ? and business_day = '2026-11-19'", venue)
+        jdbc.update("delete from reporting.discount_daily where venue_id = ? and business_day = '2026-11-19'", venue)
+        val response = get(owner, "period=DAY&date=2026-11-19", venue)
+        assertEquals("READY", response["status"].asString())
+        assertEquals(0L, response["possibleLoss"]["total"]["amountMinor"].asLong())
+        assertTrue(response["pendingVenueIds"].isEmpty)
+    }
+
+    @Test
+    fun `an aggregate excludes a venue whose period starts before its coverage`() {
+        val (owner, venue) = syncedOwner()
+        val other =
+            requireNotNull(
+                jdbc.queryForObject<UUID>(
+                    "select v.id from account.venue v join account.membership m on m.organization_id = v.organization_id " +
+                        "where m.user_id = ? and v.id <> ? order by v.id limit 1",
+                    owner,
+                    venue,
+                ),
+            )
+        jdbc.update("delete from reporting.rollup_state where venue_id = ? and business_day < '2026-11-18'", other)
+        jdbc.update("update pos.bill set items_unreadable = true where venue_id = ? and business_day = '2026-11-18'", other)
+        jdbc.update(
+            "insert into pos.bill_quarantine (venue_id, external_id, reason, first_seen_at, last_attempt_at) " +
+                "values (?, 'LT20261120999', 'SUB_MINOR_AMOUNT', timestamptz '2026-11-20T20:40:00Z', timestamptz '2026-11-20T20:40:00Z')",
+            other,
+        )
+        val response = get(owner, "period=WEEK", venue, other)
+        val alone = get(owner, "period=WEEK", venue)
+        assertEquals("READY", response["status"].asString())
+        assertEquals(alone["possibleLoss"], response["possibleLoss"])
+        assertEquals(1, response["dataGaps"]["quarantinedBillCount"].asInt())
+        assertEquals(alone["dataGaps"]["linelessBillCount"], response["dataGaps"]["linelessBillCount"])
+        assertEquals(alone["dataGaps"]["outdatedBillCount"], response["dataGaps"]["outdatedBillCount"])
+        assertEquals(listOf(other.toString()), response["pendingVenueIds"].toList().map { it.asString() })
+        assertEquals("NO_DATA_YET", response["venues"].first { it["venueId"].asString() == other.toString() }["status"].asString())
+    }
+
+    @Test
+    fun `uncovered and partially covered periods are unavailable rather than zero`() {
+        val (owner, venue) = shared
+        listOf("period=DAY&date=2026-09-01", "period=WEEK&date=2026-10-23", "period=MONTH&date=2026-10-25").forEach { query ->
+            val response = get(owner, query, venue)
+            assertEquals("NO_DATA_YET", response["status"].asString())
+            assertTrue(response["possibleLoss"].isNull)
+            assertTrue(response["comparison"].isNull)
+            assertEquals(listOf(venue.toString()), response["pendingVenueIds"].toList().map { it.asString() })
+            assertEquals("NO_DATA_YET", response["venues"].first()["status"].asString())
+        }
+    }
+
+    @Test
     fun `this week's losses equal an independent SQL calculation`() {
         val (owner, venue) = shared
 

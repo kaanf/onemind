@@ -8,11 +8,18 @@ get:
     venues (screen 02; `docs/domain/METRICS.md`), compared with the previous period. Venues are resolved
     as on Today: figures sum the venues that have data (`READY`), the others are in `pendingVenueIds`;
     figures the POS can't give are in `unavailable`. Polling: `ETag` / `If-None-Match` → `304` (ADR 0005).
+    A venue counts only when its first recorded rollup day is on or before the period's start.
+    A partially covered period excludes that venue entirely and lists it in `pendingVenueIds`;
+    without any covered venue, status is `NO_DATA_YET` and figures are null. Covered periods with
+    no sales retain genuine zero totals. Comparisons apply the same rule to their own start.
 
     Errors: `400 VALIDATION_FAILED` without a venue; `400 SALES_PERIOD_UNKNOWN` for another period; `400 SALES_DATE_IN_FUTURE`
     for a `date` after the current business day; `400 SALES_HOUR_NOT_TODAY` for `HOUR` with another date;
     `404 VENUE_NOT_FOUND` for a venue that isn't the caller's; `422 CURRENCIES_DIFFER`;
     `422 BUSINESS_DAYS_DIFFER` (as on Today).
+    A covered empty span with unreadable whole bills and no readable rollup facts remains unavailable:
+    those missing bills cannot establish a genuine zero. Quarantine warnings include all synced
+    requested venues; lineless/outdated warnings describe only venues included in the totals.
   parameters:
     - $ref: ../../components/parameters/VenueIds.yaml
     - $ref: ../../components/parameters/SalesPeriod.yaml

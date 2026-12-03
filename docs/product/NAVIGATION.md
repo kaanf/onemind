@@ -55,6 +55,8 @@ flowchart LR
 
 - Tab bar order: **Today, Sales, Staff, Stock, Assistant**. Active tab: dark label + 3 px accent
   bar at the top edge of the tab.
+- Sales passes its chosen business day to Products by hour, and both its date and period to Discounts
+  & losses (Hour maps to Day). Back returns to the preserved Sales selection.
 - Detail screens show a back arrow with an accessible label (*Back to Sales*) and keep the parent
   tab highlighted (e.g. 02b keeps **Sales** active).
 - Shortcuts across tabs: Today opens Staff (*On shift*), Tables (*Occupancy*) and Discounts &

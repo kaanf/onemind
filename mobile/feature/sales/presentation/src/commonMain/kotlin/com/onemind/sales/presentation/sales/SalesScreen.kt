@@ -2,6 +2,7 @@ package com.onemind.sales.presentation.sales
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,8 @@ import com.onemind.sales.presentation.generated.resources.sales_cached_unknown_o
 import com.onemind.sales.presentation.generated.resources.sales_card_share
 import com.onemind.sales.presentation.generated.resources.sales_cash_share
 import com.onemind.sales.presentation.generated.resources.sales_data_gaps_lead
+import com.onemind.sales.presentation.generated.resources.sales_date_choose
+import com.onemind.sales.presentation.generated.resources.sales_date_current
 import com.onemind.sales.presentation.generated.resources.sales_discounts_losses_link
 import com.onemind.sales.presentation.generated.resources.sales_guests
 import com.onemind.sales.presentation.generated.resources.sales_loading
@@ -100,12 +103,17 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SalesRoot(
-    onOpenProductsByHour: () -> Unit,
-    onOpenLosses: () -> Unit,
+    onOpenProductsByHour: (LocalDate?) -> Unit,
+    onOpenLosses: (com.onemind.sales.domain.SalesPeriod, LocalDate?) -> Unit,
     viewModel: SalesViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SalesScreen(state = state, onAction = viewModel::onAction, onOpenProductsByHour = onOpenProductsByHour, onOpenLosses = onOpenLosses)
+    SalesScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onOpenProductsByHour = { onOpenProductsByHour(state.dateSelection.date) },
+        onOpenLosses = { onOpenLosses(state.period, state.dateSelection.date) },
+    )
 }
 
 @Composable
@@ -116,6 +124,9 @@ fun SalesScreen(
     onOpenLosses: () -> Unit = {},
 ) {
     val title = stringResource(Res.string.sales_title)
+    if (state.dateSelection.pickerOpen) {
+        SalesDatePicker(selection = state.dateSelection, onAction = onAction)
+    }
     when (val content = state.content) {
         SalesContent.NoVenue -> {
             PlaceholderScreen(title = title, message = stringResource(Res.string.sales_no_venue))
@@ -123,7 +134,14 @@ fun SalesScreen(
 
         else -> {
             Refreshable(state, onAction) {
-                Header(title = title, range = (content as? SalesContent.Ready)?.sales?.range)
+                Header(
+                    title = title,
+                    range = (content as? SalesContent.Ready)?.sales?.range,
+                    canChooseDate = state.dateSelection.latestDay != null,
+                    onChooseDate = { onAction(SalesAction.OpenDatePicker) },
+                    onCurrentPeriod = { onAction(SalesAction.SelectDate(null)) },
+                    hasSelectedDate = state.dateSelection.date != null,
+                )
                 PeriodTabs(state.period, onAction)
                 when (content) {
                     SalesContent.Loading -> {
@@ -202,10 +220,15 @@ private fun Refreshable(
 private fun Header(
     title: String,
     range: SalesRange?,
+    canChooseDate: Boolean,
+    onChooseDate: () -> Unit,
+    onCurrentPeriod: () -> Unit,
+    hasSelectedDate: Boolean,
 ) {
     val loading = LocalLoading.current
     val colors = OneMindTheme.colors
     val spacing = OneMindTheme.spacing
+    val chooseDateDescription = stringResource(Res.string.sales_date_choose)
     // As high as the range pill, so the content below doesn't move when the pill appears.
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -223,15 +246,21 @@ private fun Header(
                 shape = RoundedCornerShape(OneMindTheme.radius.chip),
             )
         }
+        if (hasSelectedDate && range == null) {
+            OutlineButton(text = stringResource(Res.string.sales_date_current), onClick = onCurrentPeriod)
+        }
         range?.let {
-            // "Choose dates" in the canvas; picking a date isn't built yet, so the pill only shows the range.
+            // Open a day within the selected period; the backend resolves business-day boundaries.
             val shape = RoundedCornerShape(OneMindTheme.radius.chip)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(spacing.tileGap),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .heightIn(min = spacing.minTouchTarget - spacing.tileGap / 2)
+                        .heightIn(min = spacing.minTouchTarget)
+                        .clip(shape)
+                        .clickable(enabled = canChooseDate, onClick = onChooseDate)
+                        .semantics { contentDescription = chooseDateDescription }
                         .background(colors.surface, shape)
                         .border(spacing.borderWidth, colors.borderStrong, shape)
                         .padding(horizontal = spacing.rowGap),
@@ -511,9 +540,8 @@ private fun SalesRange.label(): String =
             stringResource(Res.string.sales_range_hour, start.hourLabel(), ((start + 1) % HOURS_PER_DAY).hourLabel())
         }
 
-        // No date is chosen yet (Choose dates), so the day is always the current business day.
         SalesPeriod.DAY -> {
-            stringResource(Res.string.sales_range_today)
+            if (finished) from.dayLabel() else stringResource(Res.string.sales_range_today)
         }
 
         SalesPeriod.WEEK -> {

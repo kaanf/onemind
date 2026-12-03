@@ -11,9 +11,14 @@ sealed interface SalesGraphRoutes {
 
     /** 02a Products by hour. */
     @Serializable
-    data object ProductsByHour : SalesGraphRoutes
+    data class ProductsByHour(
+        val date: String? = null,
+    ) : SalesGraphRoutes
 
     /** 02c Discounts & losses. */
     @Serializable
-    data object Losses : SalesGraphRoutes
+    data class Losses(
+        val date: String? = null,
+        val period: String = "WEEK",
+    ) : SalesGraphRoutes
 }

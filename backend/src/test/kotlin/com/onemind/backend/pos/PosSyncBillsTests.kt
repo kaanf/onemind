@@ -9,6 +9,7 @@ import com.onemind.backend.pos.infra.client.PosBillQuery
 import com.onemind.backend.pos.infra.client.PosPlaceRef
 import com.onemind.backend.pos.infra.client.mock.MockPosProvider
 import com.onemind.backend.pos.infra.persistence.PosBillRepository
+import com.onemind.backend.reporting.application.ComparedSpans
 import com.onemind.backend.testing.MutableClock
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -26,13 +27,14 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * The bills sync (STORYOUS.md, sync strategy) against the demo POS: a 7-day initial import over the
- * autumn DST night, resumable; then `modifiedSince` with deleted bills; `BillsSynced` only for writes.
+ * autumn DST night, resumable; then `modifiedSince` with deleted bills; completed windows include empty days.
  */
 @Import(TestcontainersConfiguration::class, PosSyncBillsTests.Config::class)
 @SpringBootTest(
@@ -77,6 +79,9 @@ class PosSyncBillsTests {
     @Autowired
     lateinit var bills: PosBillRepository
 
+    @Autowired
+    lateinit var spans: ComparedSpans
+
     private val start = Instant.parse("2026-10-30T21:00:00Z")
     private val prague = ZoneId.of("Europe/Prague")
 
@@ -85,6 +90,63 @@ class PosSyncBillsTests {
         assertEquals(emptyList(), pos.callsInTransaction)
         pos.reset()
         clock.now = start
+    }
+
+    @Test
+    fun `an opening day with only quarantined bills stays unknown until recovery`() {
+        val first = today().minusDays(DAYS.toLong())
+        val dayId = first.format(DateTimeFormatter.BASIC_ISO_DATE)
+        val bill = expectedBills().first { it.billId.substring(2, 10) == dayId && !it.deleted && !it.refunded }
+        val range = BusinessDayCalendar.range(first, prague, BusinessDayCalendar.DEFAULT_BUSINESS_DAY_START)
+        pos.billPageTransform = { query, page ->
+            if (query.from == range.start) page.copy(bills = page.bills.filter { it.billId == bill.billId }) else page
+        }
+        pos.headerOverrides[bill.billId] = { it.copy(finalPrice = "12.345") }
+        pos.detailOverrides[bill.billId] = { detail -> detail?.copy(bill = detail.bill.copy(finalPrice = "12.345")) }
+        val connection = connection()
+        importAll(connection)
+        val venue = venue(connection, "demo-letna")
+        assertEquals(0, count("select count(*) from pos.bill where venue_id = ? and business_day = ?", venue, first))
+        assertEquals(1, quarantineCount(venue))
+        val deadline = System.nanoTime() + 120_000_000_000
+        while (count("select count(*) from reporting.rollup_state where venue_id = ? and business_day = ?", venue, first) == 0) {
+            check(System.nanoTime() < deadline) { "import day was not rolled up" }
+            Thread.sleep(100)
+        }
+        assertTrue(spans.coveredVenues(listOf(venue), first).isEmpty())
+        pos.headerOverrides.remove(bill.billId)
+        pos.detailOverrides.remove(bill.billId)
+        clock.advance(Duration.ofMinutes(61))
+        sync.run()
+        assertEquals(0, quarantineCount(venue))
+        val recoveredBy = System.nanoTime() + 120_000_000_000
+        while (count("select count(*) from reporting.hourly_sales where venue_id = ? and business_day = ?", venue, first) == 0) {
+            check(System.nanoTime() < recoveredBy) { "recovered bill was not rolled up" }
+            Thread.sleep(100)
+        }
+        assertEquals(listOf(venue), spans.coveredVenues(listOf(venue), first))
+    }
+
+    @Test
+    fun `an empty opening day is covered before the first sale`() {
+        val first = today().minusDays(DAYS.toLong())
+        pos.emptyBusinessDays += first
+        val connection = connection()
+        importAll(connection)
+        val venue = venue(connection, "demo-letna")
+        assertEquals(0, count("select count(*) from pos.bill where venue_id = ? and business_day = ?", venue, first))
+        assertTrue(count("select count(*) from pos.bill where venue_id = ? and business_day = ?", venue, first.plusDays(1)) > 0)
+        assertTrue(events.stream(BillsSynced::class.java).filter { it.venueId == venue }.anyMatch { first in it.businessDays })
+        val deadline = System.nanoTime() + 120_000_000_000
+        while (count("select count(*) from reporting.rollup_state where venue_id = ? and business_day = ?", venue, first) == 0) {
+            check(System.nanoTime() < deadline) { "empty import day was not rolled up" }
+            Thread.sleep(100)
+        }
+        assertEquals(
+            first,
+            jdbc.queryForObject<LocalDate>("select min(business_day) from reporting.rollup_state where venue_id = ?", venue),
+        )
+        assertEquals(0, count("select count(*) from reporting.hourly_sales where venue_id = ? and business_day = ?", venue, first))
     }
 
     @Test

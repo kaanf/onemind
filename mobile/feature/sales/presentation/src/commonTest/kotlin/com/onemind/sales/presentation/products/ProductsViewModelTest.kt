@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -39,11 +40,16 @@ class ProductsViewModelTest {
     fun resetMain() = Dispatchers.resetMain()
 
     private class FakeRepository : ProductsRepository {
+        val dates = mutableListOf<LocalDate?>()
         val calls = mutableListOf<List<String>>()
         val results = ArrayDeque<Result<ProductsSummary, DataError>>()
 
-        override suspend fun getProducts(venueIds: List<String>): Result<ProductsSummary, DataError> {
+        override suspend fun getProducts(
+            venueIds: List<String>,
+            date: LocalDate?,
+        ): Result<ProductsSummary, DataError> {
             calls += venueIds
+            dates += date
             return results.removeFirstOrNull() ?: Result.Success(ProductsFixtures.ready)
         }
     }
@@ -57,6 +63,28 @@ class ProductsViewModelTest {
             if (item.content != ProductsContent.Loading && !item.isRefreshing) return item
         }
     }
+
+    @Test
+    fun theSalesNavigationDateIsUsedOnTheFirstRequestAndRefresh() =
+        runTest(dispatcher) {
+            val repository = FakeRepository()
+            val day = LocalDate(2026, 10, 29)
+            val viewModel =
+                ProductsViewModel(
+                    repository,
+                    FakeVenueScope(VenueScope.Venue(VENUE_A)),
+                    FakeVenues(bothVenues),
+                    initialDate = day,
+                )
+            viewModel.state.test {
+                awaitSettled()
+                viewModel.onAction(ProductsAction.Refresh)
+                awaitSettled()
+                assertEquals(listOf<LocalDate?>(day, day), repository.dates)
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 
     @Test
     fun theChartStartsOnTheBestSeller() =

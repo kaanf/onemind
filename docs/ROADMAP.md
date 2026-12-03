@@ -208,12 +208,11 @@ data behind `PosProvider`. Mock data is dev/demo only: never shown as a real ven
       payment mismatches);
       net revenue hidden while `bills_missing_net` > 0 (rule 2)
 - [x] Backend endpoints: Sales (02) (#76), Products by hour (02a) (#84), Discounts & losses (02c) (#77)
-- [ ] Sales/Losses period coverage by `firstDay` (rule 2): a venue whose data doesn't cover the day
-      or period has no data for it (today Sales DAY/WEEK/MONTH and Losses answer `READY` with 0 for
-      pre-data days and sum partial spans as whole); one shared rule for partially covered spans
-      (no data vs a `coveredFrom` note), the same rule for the comparison span, as in 02a (#84).
-      Must land before the mobile 02/02c screens use these endpoints (reviewer condition, #77)
-      (backend; PLAN first)
+- [x] Sales/Losses period coverage by `firstDay`: include only venues covered from the period
+      start; exclude partially covered spans as unavailable instead of summing them as a whole.
+      Comparison spans use the same start rule. Mobile names unavailable period data; regression
+      tests preserve genuine zero totals for covered empty days and isolate mixed-coverage venues
+      (#111; prerequisite for historical date selection).
 - [ ] Backend endpoint: Hourly patterns (02b)
 - [ ] Mobile screens: Sales (02), Products by hour (02a), Hourly patterns (02b), Discounts & losses
       (02c)

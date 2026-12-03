@@ -10,6 +10,7 @@ import com.onemind.sales.domain.products.ProductsRepository
 import com.onemind.sales.domain.products.ProductsSummary
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
 import com.onemind.core.api.model.ProductsSummary as ProductsSummaryDto
 
 /** `GET /dashboard/products` with ETag revalidation (ADR 0005). No read cache yet (ADR 0006 covers Today first). */
@@ -18,9 +19,17 @@ class ProductsRepositoryImpl(
 ) : ProductsRepository {
     private val get = EtagGet(client, "dashboard/products", ::parse)
 
-    override suspend fun getProducts(venueIds: List<String>): Result<ProductsSummary, DataError> {
+    override suspend fun getProducts(
+        venueIds: List<String>,
+        date: LocalDate?,
+    ): Result<ProductsSummary, DataError> {
         if (venueIds.isEmpty()) return Result.Failure(NoVenueError)
-        return get.get(listOf("venueIds" to venueSet(venueIds)))
+        return get.get(
+            buildList {
+                add("venueIds" to venueSet(venueIds))
+                date?.let { add("date" to it.toString()) }
+            },
+        )
     }
 
     /** The body as a summary: unreadable JSON is `SERIALIZATION`; the mapper decides the rest. */

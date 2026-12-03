@@ -260,6 +260,14 @@ class PosReadRepository(
             .from(SYNC_CURSOR)
             .where(SYNC_CURSOR.VENUE_ID.eq(venueId), SYNC_CURSOR.RESOURCE.eq(BILLS_RESOURCE))
             .fetchOne(SYNC_CURSOR.LAST_SUCCESS_AT)
+
+    /** The venue's bills sync cursor as stored; `null` before the first import. */
+    fun billsCursor(venueId: UUID): String? =
+        dsl
+            .select(SYNC_CURSOR.CURSOR)
+            .from(SYNC_CURSOR)
+            .where(SYNC_CURSOR.VENUE_ID.eq(venueId), SYNC_CURSOR.RESOURCE.eq(BILLS_RESOURCE))
+            .fetchOne(SYNC_CURSOR.CURSOR)
 }
 
 private const val BILLS_RESOURCE = "BILLS"

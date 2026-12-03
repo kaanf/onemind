@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 /**
  * 02c Discounts & losses: loads the selected period for the selected scope, again on a period or scope
@@ -39,8 +40,10 @@ class LossesViewModel(
     private val repository: LossesRepository,
     venueScope: VenueScopeRepository,
     private val venueRepository: VenueRepository,
+    private val initialDate: LocalDate? = null,
+    initialPeriod: LossesPeriod = LossesPeriod.WEEK,
 ) : ViewModel() {
-    private val period = MutableStateFlow(LossesPeriod.WEEK)
+    private val period = MutableStateFlow(initialPeriod)
     private val reloads = MutableStateFlow(0)
     private val refreshing = MutableStateFlow(false)
     private var latestTarget: VenueTarget = VenueTarget.Waiting
@@ -100,7 +103,7 @@ class LossesViewModel(
             val previous = shown?.takeIf { it.first == key }?.second
             if (previous == null) emit(LossesContent.Loading)
             val content =
-                when (val result = repository.getLosses(venueIds, period)) {
+                when (val result = repository.getLosses(venueIds, period, initialDate)) {
                     is Result.Success -> {
                         val ui = result.data.toUi()
                         shown = key to ui

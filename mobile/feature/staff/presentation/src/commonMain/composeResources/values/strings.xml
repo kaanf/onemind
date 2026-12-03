@@ -24,10 +24,10 @@
         <item quantity="other">%1$d deleted</item>
     </plurals>
     <string name="staff_empty_day">No bills yet today.</string>
-    <string name="staff_waiting_first_sync">Waiting for the first sync with your POS. Figures appear after it.</string>
+    <string name="staff_waiting_first_sync">No readable data available for this business day.</string>
     <plurals name="staff_venues_syncing">
-        <item quantity="one">%1$d venue still syncing</item>
-        <item quantity="other">%1$d venues still syncing</item>
+        <item quantity="one">%1$d venue has no readable data for this day</item>
+        <item quantity="other">%1$d venues have no readable data for this day</item>
     </plurals>
     <string name="staff_data_gaps">Some bills are missing from these figures.</string>
     <string name="staff_error_venues_differ">These venues can\'t be shown together. Choose one venue.</string>

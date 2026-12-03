@@ -5,6 +5,8 @@ info:
   description: |
     Back-office API for the OneMind mobile app. Conventions: `docs/api/README.md` (ADR 0010).
     Inside `/api/v1` changes are additive only (ADR 0001).
+    Sales and losses periods include only venues with recorded rollup coverage starting on or before
+    the period's first day; an uncovered period has unavailable figures, never fabricated zeros.
 servers:
   - url: /api/v1
 security:

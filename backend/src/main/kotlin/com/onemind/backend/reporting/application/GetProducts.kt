@@ -33,7 +33,7 @@ data class ProductsView(
  * Screen 02a: products sold on one business day, per hour of bill opening (`docs/domain/METRICS.md`,
  * products and hours). Venues are resolved like Today and Sales ([DashboardScopes]); figures come from
  * the stored product hours, names and categories from the POS menu ([PosReadModel.menu]). Only venues
- * whose data covers the day count (synced, first rollup day on or before it); none: no data, never an
+ * whose data covers the day count (synced, first rollup day on or before it, imported); none: no data, never an
  * empty day.
  */
 @Service
@@ -41,6 +41,7 @@ class GetProducts(
     private val scopes: DashboardScopes,
     private val rollups: RollupRepository,
     private val pos: PosReadModel,
+    private val comparedSpans: ComparedSpans,
     private val clock: Clock,
 ) {
     fun get(
@@ -54,7 +55,7 @@ class GetProducts(
         if (day.isAfter(today)) throw SalesDateInFutureException()
 
         // A day before a venue's data starts is no data for it (rule 2), not a day without sales.
-        val covered = scope.ready.filter { venue -> rollups.firstDay(venue.venueId)?.let { !it.isAfter(day) } == true }
+        val covered = scope.ready.filter { venue -> comparedSpans.imported(venue.venueId, day) }
         val inputs =
             covered.map { venue ->
                 val hours = rollups.productHours(venue.venueId, day)

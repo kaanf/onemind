@@ -12,6 +12,9 @@ get:
 
     Errors: `400 VALIDATION_FAILED` without a venue; `400 SALES_DATE_IN_FUTURE`; `404 VENUE_NOT_FOUND`;
     `422 CURRENCIES_DIFFER`; `422 BUSINESS_DAYS_DIFFER`.
+    An empty rollup marker is not a known zero while whole bills remain unreadable for the venue.
+    Such a day returns unavailable figures and retains its venue-wide quarantine warning; empty
+    markers from confirmed no-sales imports without quarantines retain genuine zero totals.
   parameters:
     - $ref: ../../components/parameters/VenueIds.yaml
     - $ref: ../../components/parameters/BusinessDay.yaml

@@ -63,6 +63,27 @@ is 0 or missing.
 = the calendar month, `HOUR` = the current clock hour of today). *Choose dates* picks a period
 containing an earlier day (never after today); arbitrary from/to ranges come later.
 
+**Period coverage (conservative first-release seam).** Sales and Discounts & losses include a venue
+only when it has synced and its first recorded rollup day (`reporting.rollup_state`, including a
+recomputed day with no activity) is on or before the requested period's first day, and, while its
+initial bills import is still running (oldest first, a few days per run), the import has passed the
+period's last elapsed day: days it hasn't reached have no rollups yet and would read as zero. A period that
+starts before coverage is unavailable for that venue, including partially covered weeks/months;
+we do not present the partial sum as a complete period. Excluded venues have `NO_DATA_YET` for this
+request and appear in `pendingVenueIds`; when none is covered, figures are null, never zero.
+A successful initial import window publishes its business day even when empty, so reporting records
+coverage before the first sale. Legacy imports without these empty-day markers remain conservative
+until re-imported. An empty day inside established coverage has genuine zeros. Venue-wide unreadable
+bill warnings are collected from all requested synced venues even when their period is excluded.
+If a venue has whole bills in quarantine and no readable rollup facts in the requested span, an
+empty marker cannot prove zero sales: its figures stay unavailable until recovery or readable facts
+establish a known subtotal. Quarantines have no usable business day, so this is conservative across
+periods. Lineless/outdated warnings apply only to the covered venues whose figures are included;
+quarantine warnings remain venue-wide. Staff uses the same known-empty check so publishing an
+empty import marker cannot turn wholly unreadable staff figures into zero. The comparison applies the same
+start-date rule independently to its earlier span and uses the same covered venue set on both
+sides. `ComparedSpans.coveredVenues` is the named seam if a later design adds partial-coverage notes.
+
 **Same elapsed span (M3 default, (?)).** A period that contains today is compared with the same part of
 the previous period: as many whole business days from its start, then the next day **up to the same
 local time** as now (Day and Hour are the one-day case). A finished period is compared with the whole
@@ -121,7 +142,7 @@ previous period.
 | Product *gross* | Sum of `qty × unitPrice − discount` for those items. The list is sorted by gross, largest first, then by name, then by product id (stable output). |
 | Product hourly | Bucketed by the hour the bill was opened (session start, else paid time): Storyous has no per-item order time (`product/MVP_SCOPE.md`). |
 | Peak hour | Hour with the max qty (on ties the first in business-day order: 23:00 before 01:00). |
-| Products, no data vs empty (02a) | A day before a venue's data starts (first rollup day) is **no data** for that venue, never a day without sales (rule 2); a covered day without product sales is a real empty day. A product whose sold and gross both net to 0 is not listed; the peak hour counts only hours with a positive quantity. |
+| Products, no data vs empty (02a) | A day before a venue's data starts (first rollup day), or one its running initial import hasn't reached, is **no data** for that venue, never a day without sales (rule 2); a covered day without product sales is a real empty day. A product whose sold and gross both net to 0 is not listed; the peak hour counts only hours with a positive quantity. |
 | Products axis (02a) | The day's local hours with product sales, in business-day order (the data-derived axis of the Today chart, M12); none on a day without sales (a real empty day, not "no data"). |
 | Hourly patterns | For each weekday × hour: average guests over the **last 8 weeks** (bills bucketed by `openedAt` hour; guests counted in the hour the bill opened) **(?)**. |
 | Peak / Quietest window | Two-hour window with max / min average guests in opening hours. |

@@ -127,6 +127,18 @@ class ProductsApiTests {
     }
 
     @Test
+    fun `a day the initial import hasn't reached is no data (rule 2)`() {
+        val (owner, venue) = syncedOwner()
+        jdbc.update(
+            "update pos.sync_cursor set cursor = 'INITIAL|2026-11-19|2026-11-20T20:00:00Z' where venue_id = ? and resource = 'BILLS'",
+            venue,
+        )
+
+        assertEquals("NO_DATA_YET", get(owner, "date=2026-11-19", venue)["status"].asString())
+        assertEquals("READY", get(owner, "date=2026-11-18", venue)["status"].asString())
+    }
+
+    @Test
     fun `a covered day without product sales is a real empty day`() {
         val (owner, venue) = syncedOwner()
         // As if nothing was sold that day (a closed day inside the data).

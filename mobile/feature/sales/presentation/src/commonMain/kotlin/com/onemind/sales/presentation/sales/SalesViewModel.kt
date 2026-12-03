@@ -32,9 +32,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDate
 
 /**
  * 02 Sales. Polls `GET /dashboard/sales` for the selected venue scope and period only while the screen
@@ -51,7 +53,8 @@ class SalesViewModel(
 ) : ViewModel() {
     private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
     private val refreshing = MutableStateFlow(false)
-    private val period = MutableStateFlow(SalesPeriod.WEEK)
+    private val dates = MutableStateFlow(SalesDateSelection())
+    private val query = dates.map { it.period to it.date }.distinctUntilChanged()
 
     private val target: Flow<SalesTarget> =
         combine(venueScope.selected, venueRepository.venues) { scope, list -> salesTarget(scope, list) }.distinctUntilChanged()
@@ -73,32 +76,65 @@ class SalesViewModel(
     private class Shown(
         val venueIds: List<String>,
         val period: SalesPeriod,
+        val date: LocalDate?,
         val content: SalesContent.Ready,
         val summary: SalesSummary?,
     )
 
     val state: StateFlow<SalesState> =
         combine(
-            combine(target, period) { target, period -> target to period }.flatMapLatest { (target, period) ->
+            combine(target, query) { target, query -> Triple(target, query.first, query.second) }.flatMapLatest { (target, period, date) ->
                 latestTarget = target
                 when (target) {
                     SalesTarget.Waiting -> flowOf(SalesContent.Loading)
                     SalesTarget.NoVenue -> flowOf(SalesContent.NoVenue)
                     is SalesTarget.VenuesFailed -> flowOf(SalesContent.Failed(target.error.toSalesMessage()))
-                    is SalesTarget.Venues -> poll(target.ids, period)
-                }
+                    is SalesTarget.Venues -> poll(target.ids, period, date)
+                }.map { Triple(period, date, it) }
             },
-            period,
             refreshing,
             scopeLabel,
-        ) { content, period, isRefreshing, (venueName, all) ->
-            SalesState(period = period, content = content, isRefreshing = isRefreshing, venueName = venueName, isAllVenues = all)
+            dates,
+        ) { (loadedPeriod, loadedDate, content), isRefreshing, scopeLabel, dates ->
+            val (venueName, all) = scopeLabel
+            SalesState(
+                period = dates.period,
+                content = if (loadedPeriod == dates.period && loadedDate == dates.date) content else SalesContent.Loading,
+                isRefreshing = isRefreshing,
+                venueName = venueName,
+                isAllVenues = all,
+                dateSelection = dates,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SalesState())
 
     fun onAction(action: SalesAction) {
         when (action) {
+            SalesAction.OpenDatePicker -> {
+                if (dates.value.latestDay != null) dates.value = dates.value.copy(pickerOpen = true)
+            }
+
+            SalesAction.DismissDatePicker -> {
+                dates.value = dates.value.copy(pickerOpen = false)
+            }
+
+            is SalesAction.SelectDate -> {
+                val latest = dates.value.latestDay ?: return
+                if (action.date != null && action.date > latest) return
+                dates.value =
+                    dates.value.copy(
+                        period = if (dates.value.period == SalesPeriod.HOUR && action.date != null) SalesPeriod.DAY else dates.value.period,
+                        date = action.date,
+                        pickerOpen = false,
+                    )
+                refreshing.value = false
+            }
+
             is SalesAction.SelectPeriod -> {
-                period.value = action.period
+                dates.value =
+                    dates.value.copy(
+                        period = action.period,
+                        date = if (action.period == SalesPeriod.HOUR) null else dates.value.date,
+                    )
             }
 
             SalesAction.Refresh -> {
@@ -119,38 +155,45 @@ class SalesViewModel(
     private fun poll(
         venueIds: List<String>,
         period: SalesPeriod,
+        date: LocalDate?,
     ): Flow<SalesContent> =
         flow {
             // Back on the screen (a restart after WhileSubscribed stopped): the figures of the same scope and period
             // stay and refresh silently, like a poll. Otherwise (ADR 0006 §1) skeletons until the first answer;
             // cached figures only after a failure or a slow answer.
-            val remembered = shown?.takeIf { it.venueIds == venueIds && it.period == period }
+            val remembered = shown?.takeIf { it.venueIds == venueIds && it.period == period && it.date == date }
             emit(remembered?.content ?: SalesContent.Loading)
-            val cached = repository.cachedSales(venueIds, period)
+            val cached = repository.cachedSales(venueIds, period, date)
             var summary: SalesSummary? = remembered?.summary
             var first = remembered == null
             while (true) {
                 var failure: DataError? = null
                 val result =
                     if (first && cached != null) {
-                        awaitWithCachedFallback({ repository.getSales(venueIds, period) }) {
+                        awaitWithCachedFallback({ repository.getSales(venueIds, period, date) }) {
                             val fallback = cached.content(offline = false, error = null)
-                            shown = Shown(venueIds, period, fallback, summary = null)
+                            shown = Shown(venueIds, period, date, fallback, summary = null)
                             emit(fallback)
                         }
                     } else {
-                        repository.getSales(venueIds, period)
+                        repository.getSales(venueIds, period, date)
                     }
                 first = false
                 when (result) {
-                    is Result.Success -> summary = result.data
-                    is Result.Failure -> failure = result.error
+                    is Result.Success -> {
+                        summary = result.data
+                        dates.value = dates.value.copy(latestDay = result.data.venues.minOfOrNull { it.businessDay })
+                    }
+
+                    is Result.Failure -> {
+                        failure = result.error
+                    }
                 }
                 // This answer also serves a refresh asked while it was on the way (pulling on cached figures).
                 refreshRequests.tryReceive()
                 refreshing.value = false
                 val content = content(summary, cached, failure)
-                if (content is SalesContent.Ready) shown = Shown(venueIds, period, content, summary)
+                if (content is SalesContent.Ready) shown = Shown(venueIds, period, date, content, summary)
                 emit(content)
                 withTimeoutOrNull(pollInterval.next()) { refreshRequests.receive() }
             }

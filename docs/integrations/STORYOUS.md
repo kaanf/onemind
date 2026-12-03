@@ -162,7 +162,11 @@ Bills (`SyncBills`, each run, after menu and desks; settings `onemind.pos.sync.*
   transaction upserts staff (`createdBy`/`paidBy`, per connection), upserts bills by
   `(venue_id, external_id)`, replaces items, discounts and payments of changed ones, moves the cursor and
   publishes `BillsSynced(venueId, businessDays)` with the new **and previous** business day of every bill
-  written, only when something was written.
+  written. On the last page of each successful initial day window it also publishes that window's
+  day, even if no bills were written: reporting stores an empty-day rollup marker independently of
+  sales activity. This happens in the cursor transaction and establishes recorded history coverage.
+  An incremental page with no changes still publishes nothing. Legacy imports without empty-day
+  markers remain conservatively unavailable before their first marker until history is re-imported.
 - **Quarantine** (`pos.bill_quarantine`, V009): a bill with no detail, or with a value that can't be stored
   exactly (not a number, a total, payment or discount with more fraction digits than the currency, bad
   VAT rate or currency, a discount without an amount; line unit prices and a discount's original

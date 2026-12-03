@@ -1,5 +1,6 @@
 package com.onemind.backend.pos.application
 
+import com.onemind.backend.pos.domain.BillSyncCursor
 import com.onemind.backend.pos.domain.StoredBill
 import com.onemind.backend.pos.domain.StoredBillLine
 import com.onemind.backend.pos.domain.StoredCategory
@@ -64,6 +65,10 @@ class ReadPosFacts(
         PosDataGaps(reads.quarantinedBills(venueId), reads.billsWithoutLines(venueId, days), reads.outdatedBills(venueId, days))
 
     fun lastBillsSyncAt(venueId: UUID): Instant? = reads.lastBillsSyncAt(venueId)
+
+    /** The first business day the initial bills import hasn't reached; `null` when it isn't running. */
+    fun initialImportPendingFrom(venueId: UUID): LocalDate? =
+        (BillSyncCursor.parse(reads.billsCursor(venueId)) as? BillSyncCursor.Initial)?.nextDay
 
     companion object {
         const val MAX_PAGE = 1000
